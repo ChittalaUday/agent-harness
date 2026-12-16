@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile, open } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { tool, jsonSchema } from 'ai';
 import { config } from '../config.ts';
-import { readablePath, writablePath, shellCommand } from '../guardrails.ts';
+import { readablePath, writablePath, shellCommand } from '../guardrails/index.ts';
 
 const background = new Set<ChildProcess>();
 const shellEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('DB_')));

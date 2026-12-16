@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { streamText, generateText, isStepCount, createSummaryMessage, type ModelMessage, type ToolSet } from 'ai';
 import { config, model } from './config.ts';
-import { approver } from './guardrails.ts';
+import { approver } from './guardrails/index.ts';
 import { handle, write, yellow, type Handlers } from './ui.ts';
 
 

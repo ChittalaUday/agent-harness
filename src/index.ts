@@ -3,7 +3,7 @@ import { loadTools } from './tools/index.ts';
 import { readMemory } from './tools/memory.ts';
 import { subagentTools, agentsSummary, stopAllAgents } from './subagents.ts';
 import { newSession, loadSession, listSessions, compact, runTurn } from './agent.ts';
-import { approvals } from './guardrails.ts';
+import { approvals } from './guardrails/index.ts';
 import { rl, lines, write, render, dim, yellow, red } from './ui.ts';
 import { databases } from './tools/sql.ts';
 

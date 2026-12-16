@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
-import { policy, readablePath, writablePath, shellCommand, sandboxed, isImportant, elementLabel } from './guardrails.ts';
+import { policy, readablePath, writablePath, shellCommand, sandboxed, isImportant, elementLabel } from './index.ts';
 
 const bash = (command: string) => {
   const d = policy('bash', { command });
