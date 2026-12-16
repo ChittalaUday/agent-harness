@@ -1,6 +1,7 @@
 import { env, cwd } from 'node:process';
 import { resolve } from 'node:path';
 import { realpathSync } from 'node:fs';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 const { LLM_URL, LLM_MODEL } = env;
 if (!LLM_URL || !LLM_MODEL) throw new Error('Set LLM_URL and LLM_MODEL in .env');
@@ -43,3 +44,5 @@ export const config = {
   workspace: realpathSync(resolve(env.HARNESS_WORKSPACE ?? cwd())),
   dataDir: resolve(cwd(), '.harness'),
 };
+
+export const model = createOpenAICompatible({ name: 'llm', baseURL: LLM_URL, includeUsage: true })(LLM_MODEL);

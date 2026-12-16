@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
-import { policy, readablePath, writablePath, shellCommand, sandboxed } from './guardrails.ts';
+import { policy, readablePath, writablePath, shellCommand, sandboxed, isImportant, elementLabel } from './guardrails.ts';
 
 const bash = (command: string) => {
   const d = policy('bash', { command });
@@ -38,5 +38,10 @@ assert.throws(() => writablePath('/etc/hosts'), /read-only/);
 assert.throws(() => readablePath('.env'), /secrets/);
 assert.equal(readablePath('/etc/hosts'), '/etc/hosts');
 assert.ok(writablePath('src/index.ts').endsWith('/src/index.ts'));
+for (const label of ['Login', 'Next', 'Search', 'Add to list', 'Open menu', 'Sign in', 'Submit']) assert.ok(!isImportant(label), `routine: ${label}`);
+for (const label of ['Place order', 'Pay now', 'Delete account', 'Send message', 'Confirm transfer', 'Cancel my subscription', 'Checkout']) assert.ok(isImportant(label), `important: ${label}`);
+const fakePage = (text: string) => ({ evaluate: { execute: async () => ({ content: [{ type: 'text', text }] }) } }) as never;
+assert.equal(await elementLabel('click', { selector: 'button:nth-of-type(2)' }, fakePage('Login')), 'Login');
+assert.equal(await elementLabel('click', { selector: 'x' }, { evaluate: { execute: async () => { throw new Error('no page'); } } } as never), undefined);
 console.log(`guardrails ok (sandbox ${sandboxed ? 'on' : 'off'})`);
 process.exit(0);

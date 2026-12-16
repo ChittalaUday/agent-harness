@@ -44,8 +44,11 @@ let current: AbortController | undefined;
 rl.on('SIGINT', () => (current ? current.abort() : rl.close()));
 
 const commands: Record<string, (arg: string) => unknown> = {
-  '/help': () => write('/auto (toggle auto-approve) · /agents · /compact · /sessions · /resume <id> · /exit · Ctrl+C aborts a turn\n'),
-  '/auto': () => { approvals.auto = !approvals.auto; write(yellow(`auto-approve ${approvals.auto ? 'ON (guardrail denials still apply)' : 'OFF'}\n`)); },
+  '/help': () => write('/mode model|ask|auto (approvals) · /agents · /compact · /sessions · /resume <id> · /exit · Ctrl+C aborts a turn\n'),
+  '/mode': (mode: string) => {
+    if (mode === 'model' || mode === 'ask' || mode === 'auto') approvals.mode = mode;
+    write(yellow(`approvals: ${approvals.mode} — model: the model approves routine actions and asks you about important ones · ask: you approve every non-routine action · auto: approve everything (guardrail denials still apply)\n`));
+  },
   '/agents': () => write(`${agentsSummary()}\n`),
   '/compact': async () => { await compact(session, session.messages, tools); write('\n'); },
   '/sessions': async () => write(`${(await listSessions()).join('\n') || 'none'}\n`),
