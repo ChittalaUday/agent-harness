@@ -6,6 +6,7 @@ import { mcpSources } from './mcp.ts';
 import { codeTools, killBackground } from './code.ts';
 import { memoryTools } from './memory.ts';
 import { sqlTools } from './sql.ts';
+import { sessionTools } from './sessions.ts';
 
 type McpPart = { type: string; text?: string; data?: string; mimeType?: string };
 const clip = (text: string) =>
@@ -30,7 +31,7 @@ async function fitForModel(result: unknown): Promise<unknown> {
 
 export async function loadTools() {
   const mcp = await mcpSources();
-  const sources = [...mcp, { name: 'local', tools: { ...codeTools, ...memoryTools, ...sqlTools } as ToolSet }];
+  const sources = [...mcp, { name: 'local', tools: { ...codeTools, ...memoryTools, ...sqlTools, ...sessionTools } as ToolSet }];
   const tools: ToolSet = {};
   for (const source of sources) {
     for (const [name, tool] of Object.entries(source.tools)) {

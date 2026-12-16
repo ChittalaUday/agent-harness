@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/index.ts",
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/index.ts",
     "typecheck": "tsc",
     "tunnel": "ssh -N -L 18008:localhost:18008 dgx_spark",
     "check": "node --env-file-if-exists=.env src/guardrails/check.ts"

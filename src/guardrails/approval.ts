@@ -4,7 +4,7 @@ import { deniedCommand, bashAllowed } from './commands.ts';
 import { INTERACTIONS, isImportant, elementLabel } from './clicks.ts';
 import { judge, lastUserText } from './judge.ts';
 
-const LOCAL_AUTO = new Set(['read_file', 'write_file', 'edit_file', 'sql_query', 'remember', 'forget', 'spawn_agent', 'agent_status', 'agent_result', 'agent_stop', 'screenshot', 'acceptCookies']);
+const LOCAL_AUTO = new Set(['read_file', 'write_file', 'edit_file', 'sql_query', 'remember', 'forget', 'spawn_agent', 'agent_status', 'agent_result', 'agent_stop', 'screenshot', 'acceptCookies', 'list_sessions', 'recall_session']);
 type Annotations = { readOnlyHint?: boolean; destructiveHint?: boolean };
 
 export type Decision = 'approved' | 'ask' | { type: 'denied'; reason: string };

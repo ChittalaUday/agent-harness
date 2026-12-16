@@ -54,7 +54,7 @@ const preview = (v: unknown, max = 120) => {
   const s = typeof v === 'string' ? v : JSON.stringify(v) ?? '';
   return `${s.length} chars: ${s.slice(0, max).replace(/\s+/g, ' ')}${s.length > max ? '…' : ''}`;
 };
-const tokens = (n: number | undefined) => (n == null ? '?' : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+export const tokens = (n: number | undefined) => (n == null ? '?' : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
 let mode = '';
 const enter = (m: string, label = '') => { if (mode !== m) { write(`\n${label}`); mode = m; } };
