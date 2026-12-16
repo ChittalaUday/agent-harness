@@ -9,6 +9,7 @@
     "tunnel": "ssh -N -L 18008:localhost:18008 dgx_spark"
   },
   "dependencies": {
+    "@ai-sdk/mcp": "^2.0.117",
     "@ai-sdk/openai-compatible": "^3.0.107",
     "ai": "^7.1.9"
   },
