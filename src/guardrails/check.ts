@@ -43,5 +43,7 @@ for (const label of ['Place order', 'Pay now', 'Delete account', 'Send message',
 const fakePage = (text: string) => ({ evaluate: { execute: async () => ({ content: [{ type: 'text', text }] }) } }) as never;
 assert.equal(await elementLabel('click', { selector: 'button:nth-of-type(2)' }, fakePage('Login')), 'Login');
 assert.equal(await elementLabel('click', { selector: 'x' }, { evaluate: { execute: async () => { throw new Error('no page'); } } } as never), undefined);
+assert.equal(await elementLabel('browser_click', { element: 'Place order button', ref: 'e12' }), 'Place order button');
+assert.equal(await elementLabel('browser_click', { ref: 'e12' }), undefined);
 console.log(`guardrails ok (sandbox ${sandboxed ? 'on' : 'off'})`);
 process.exit(0);

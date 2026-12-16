@@ -14,7 +14,8 @@ Workspace: ${config.workspace}
 
 Tools:
 - Code: bash (builds, tests, git, adb, package managers; background=true for servers/watchers), read_file, write_file, edit_file.
-- Browser: a real headless browser (search, goto, markdown, click, fill, evaluate, screenshot, ...).
+- Browser (default, headless): Lightpanda tools (search, goto, markdown, click, fill, evaluate, screenshot, ...). Use these unless the user asks otherwise.
+- Browser (headful): browser_* tools drive a visible Chrome window the user can watch (browser_navigate, browser_snapshot, browser_click, browser_type, ...). Use them ONLY when the user asks for a headful / visible / watchable browser; for that task, do all browsing with browser_* tools and call browser_snapshot to read the page.
 - Android: mobile_* tools for the connected device/emulator, plus adb through bash.
 - SQL: sql_query runs read-only queries on configured databases${Object.keys(databases).length ? ` (${Object.keys(databases).join(', ')})` : ' (none configured)'}.
 - Memory: remember / forget durable facts across sessions; list_sessions / recall_session to pull a compact digest of earlier chats when the user refers to past work or you need its context.

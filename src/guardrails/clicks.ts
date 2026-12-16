@@ -1,6 +1,6 @@
 import type { ToolSet } from 'ai';
 
-export const INTERACTIONS = new Set(['click', 'press']);
+export const INTERACTIONS = new Set(['click', 'press', 'browser_click', 'browser_press_key']);
 const IMPORTANT = new RegExp('\\b(buy|purchase|pay|payment|checkout|check out|place order|order now|subscribe|unsubscribe|delete|remove|destroy|erase|wipe|' +
   'send|transfer|withdraw|publish|post|tweet|share|invite|donate|book now|reserve|confirm|approve|sign (the )?(contract|agreement)|' +
   'deactivate|close (my )?account|cancel (my )?(account|subscription|order|plan|booking)|upgrade|downgrade|refund)\\b', 'i');
@@ -12,7 +12,9 @@ const textOf = (result: unknown) =>
   ((result as { content?: { text?: string }[] } | null)?.content ?? []).map((c) => c.text ?? '').join(' ');
 
 export async function elementLabel(toolName: string, input: unknown, tools?: ToolSet): Promise<string | undefined> {
-  const { selector, backendNodeId, key } = (input ?? {}) as { selector?: string; backendNodeId?: number; key?: string };
+  const { selector, backendNodeId, key, element } = (input ?? {}) as { selector?: string; backendNodeId?: number; key?: string; element?: string };
+  if (element) return element;
+  if (toolName.startsWith('browser_')) return undefined;
   const call = (name: string, args: object) => (tools?.[name]?.execute as Run | undefined)?.(args, { toolCallId: 'approval-check', messages: [] });
   try {
     if (backendNodeId) return textOf(await call('nodeDetails', { backendNodeId }));

@@ -2,11 +2,25 @@
   "mcpServers": {
     "browser": {
       "command": "lightpanda",
-      "args": ["mcp"]
+      "args": [
+        "mcp"
+      ]
     },
     "mobile": {
       "command": "npx",
-      "args": ["-y", "@mobilenext/mobile-mcp@latest"]
+      "args": [
+        "-y",
+        "@mobilenext/mobile-mcp@latest"
+      ]
+    },
+    "headful": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser",
+        "chrome"
+      ]
     }
   }
 }
