@@ -39,6 +39,7 @@ export async function contextReport(s: Session, toolCount: number, lastTurn?: Ca
     `context   ${tokens(s.lastInputTokens)} / ${tokens(config.contextWindow)} tokens (${pct(s.lastInputTokens, config.contextWindow)}) · auto-compact at ${pct(config.compactAt, 1)}, keeps ${pct(config.keepRecent, 1)} verbatim`,
     `cache     last turn ${lastTurn ? `${tokens(lastTurn.hits)} / ${tokens(lastTurn.queries)} prompt tokens from prefix cache (${pct(lastTurn.hits, lastTurn.queries)})` : 'n/a'}` +
       ` · server lifetime ${server ? pct(server.hits, server.queries) : 'n/a'} (vLLM prefix cache, shared by all agents)`,
+    `docs      ${s.docs?.length ? `${s.docs.length} context docs · latest ${s.docs.at(-1)}` : 'none yet (written at each compaction)'}`,
     `model     ${config.model} · max output ${tokens(config.sampling.maxOutputTokens)} · ${toolCount} tools`,
   ].join('\n');
 }

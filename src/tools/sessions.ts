@@ -7,13 +7,13 @@ import type { Session } from '../agent.ts';
 const dir = join(config.dataDir, 'sessions');
 type Part = { type: string; text?: string; toolName?: string; input?: unknown; output?: unknown };
 
-const textOf = (content: ModelMessage['content']): string =>
+export const textOf = (content: ModelMessage['content'], max = 300): string =>
   typeof content === 'string'
     ? content
     : (content as Part[]).map((p) =>
         p.type === 'text' ? p.text
-        : p.type === 'tool-call' ? `[called ${p.toolName} ${JSON.stringify(p.input).slice(0, 200)}]`
-        : p.type === 'tool-result' ? `[${p.toolName} → ${JSON.stringify(p.output).slice(0, 300)}]`
+        : p.type === 'tool-call' ? `[called ${p.toolName} ${JSON.stringify(p.input).slice(0, max)}]`
+        : p.type === 'tool-result' ? `[${p.toolName} → ${JSON.stringify(p.output).slice(0, max)}]`
         : '').filter(Boolean).join(' ');
 
 type Entry = { id: string; title: string; when: string; messages: number; first: string };

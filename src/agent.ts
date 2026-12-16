@@ -5,6 +5,7 @@ import { streamText, generateText, isStepCount, createSummaryMessage, type Model
 import { config, model } from './config.ts';
 import { approver } from './guardrails/index.ts';
 import { handle, write, yellow, type Handlers } from './ui.ts';
+import { textOf } from './tools/sessions.ts';
 
 
 export type Session = {
@@ -15,9 +16,11 @@ export type Session = {
   summary?: ModelMessage;
   covered: number;
   lastInputTokens: number;
+  docs?: string[];
 };
 
 const sessionsDir = join(config.dataDir, 'sessions');
+const contextDir = join(config.dataDir, 'context');
 
 export function newSession(title: string, system: string): Session {
   return { id: `${new Date().toISOString().slice(0, 10)}-${randomUUID().slice(0, 6)}`, title, system, messages: [], covered: 0, lastInputTokens: 0 };
@@ -54,6 +57,13 @@ export async function compact(s: Session, raw: ModelMessage[], tools: ToolSet): 
   if (cut < 2) return false;
 
   write(`\n${yellow(`[compacting ${cut} messages · last request ${s.lastInputTokens} tokens]`)}`);
+  const docs = (s.docs ??= []);
+  const doc = join(contextDir, `${s.id}-${docs.length + 1}.md`);
+  const header = `# Context doc ${docs.length + 1} · session ${s.id} · ${new Date().toISOString()}\n\n`;
+  const transcript = `## Transcript (${cut} messages)\n\n${visible.slice(0, cut).map((m) => `**${m.role}:** ${textOf(m.content, 4000)}`).join('\n\n')}\n`;
+  await mkdir(contextDir, { recursive: true });
+  await writeFile(doc, header + transcript);
+
   const { text } = await generateText({
     model, system: s.system, tools, toolChoice: 'none',
     messages: [...visible.slice(0, cut), { role: 'user', content: COMPACT_PROMPT }],
@@ -62,8 +72,13 @@ export async function compact(s: Session, raw: ModelMessage[], tools: ToolSet): 
   });
   const offset = s.summary ? 1 : 0;
   s.covered += cut - offset;
-  s.summary = createSummaryMessage(`Summary of the earlier part of this session (auto-compacted):\n\n${text}`);
-  write(`\n${yellow(`[compacted → ${text.length} char summary]`)}`);
+  await writeFile(doc, `${header}## Summary\n\n${text}\n\n${transcript}`);
+  docs.push(doc);
+  s.summary = createSummaryMessage(
+    `Summary of the earlier part of this session (auto-compacted). The full transcript of that part, with tool results, is saved in ${doc} — ` +
+      `read or grep it (read_file / bash) whenever you need exact details the summary leaves out:\n\n${text}`,
+  );
+  write(`\n${yellow(`[compacted → ${text.length} char summary · context doc ${doc}]`)}`);
   return true;
 }
 
