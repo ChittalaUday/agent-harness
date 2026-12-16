@@ -1,0 +1,19 @@
+{
+  "name": "harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.ts",
+    "typecheck": "tsc",
+    "tunnel": "ssh -N -L 18008:localhost:18008 dgx_spark"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.107",
+    "ai": "^7.1.9"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
