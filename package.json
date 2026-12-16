@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.ts",
     "typecheck": "tsc",
-    "tunnel": "ssh -N -L 18008:localhost:18008 dgx_spark"
+    "tunnel": "ssh -N -L 18008:localhost:18008 dgx_spark",
+    "check": "node --env-file-if-exists=.env src/guardrails.check.ts"
   },
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.117",

@@ -1,61 +1,82 @@
-import { createInterface } from 'node:readline';
-import { stdin, stdout, env } from 'node:process';
-import { streamText, isStepCount, type ModelMessage, type TextStreamPart, type ToolSet } from 'ai';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { config } from './config.ts';
 import { loadTools } from './tools/index.ts';
+import { readMemory } from './tools/memory.ts';
+import { subagentTools, agentsSummary, stopAllAgents } from './subagents.ts';
+import { newSession, loadSession, listSessions, compact, runTurn } from './agent.ts';
+import { approvals } from './guardrails.ts';
+import { rl, lines, write, render, dim, yellow, red } from './ui.ts';
+import { databases } from './tools/sql.ts';
 
-const ansi = (code: number) => (t: string) => `\x1b[${code}m${t}\x1b[0m`;
-const [dim, red, green, cyan] = [2, 31, 32, 36].map(ansi);
+const base = `You are an autonomous engineering and QA agent (model ${config.model}, ${config.contextWindow}-token context). Today is ${new Date().toDateString()}.
+Workspace: ${config.workspace}
 
-const { tools, close: closeTools } = await loadTools();
-stdout.write(dim(`tools (${Object.keys(tools).length}): ${Object.keys(tools).join(', ')}\n`));
-const system = `Today is ${new Date().toDateString()}. You control a real headless web browser through tools (search, goto, markdown, click, fill, evaluate, ...). Use it for anything current or factual you are unsure of: search, open pages, interact with them as needed, then answer concisely and cite the URLs you used.`;
+Tools:
+- Code: bash (builds, tests, git, adb, package managers; background=true for servers/watchers), read_file, write_file, edit_file.
+- Browser: a real headless browser (search, goto, markdown, click, fill, evaluate, screenshot, ...).
+- Android: mobile_* tools for the connected device/emulator, plus adb through bash.
+- SQL: sql_query runs read-only queries on configured databases${Object.keys(databases).length ? ` (${Object.keys(databases).join(', ')})` : ' (none configured)'}.
+- Memory: remember / forget durable facts across sessions.
 
-const { LLM_URL, LLM_MODEL } = env;
-if (!LLM_URL || !LLM_MODEL) throw new Error('Set LLM_URL and LLM_MODEL in .env');
+Permissions: you may create, edit and delete anything inside the workspace. Everything outside it is read-only (enforced by an OS sandbox). Read-only commands and workspace builds/tests run without asking; anything with outside effects (pushing, installing on devices, POST requests, clicking on real sites) needs the user's approval.
 
-const provider = createOpenAICompatible({ name: 'llm', baseURL: LLM_URL, includeUsage: true });
-const model = provider(LLM_MODEL);
+How to work:
+- Plan briefly, then act. Verify every change with real commands or tests; iterate until it works or you are truly blocked.
+- Prefer reading/inspecting before changing. Keep changes minimal and inside the workspace.
+- Risky actions require the user's approval. If a call is denied, read the reason and adapt. Never try to bypass a denial or guardrail (no rewording, encoding, or using another tool to do the same thing).
+- Screenshots are saved to disk; you cannot see images, so inspect pages/screens with text, tree and element tools.
+- Save lasting learnings (how to build/run/test, device details, user preferences) with remember.
+- Be concise. Cite files, commands and URLs you relied on.`;
 
-// Live terminal view of the stream: one handler per part type; unlisted types are ignored.
-type Part = TextStreamPart<ToolSet>;
-type Handlers = { [K in Part['type']]?: (part: Extract<Part, { type: K }>) => void };
-let mode = '';
-const enter = (m: string, label = '') => { if (mode !== m) { stdout.write(`\n${label}`); mode = m; } };
-const preview = (v: unknown) => { const s = typeof v === 'string' ? v : JSON.stringify(v); return `${s.length} chars: ${s.slice(0, 120).replace(/\s+/g, ' ')}…`; };
-const render: Handlers = {
-  'reasoning-delta': (p) => { enter('think', dim('thinking: ')); stdout.write(dim(p.text)); },
-  'text-delta': (p) => { enter('text'); stdout.write(p.text); },
-  'tool-call': (p) => { mode = ''; stdout.write(`\n${cyan(`→ ${p.toolName}`)} ${dim(JSON.stringify(p.input))}`); },
-  'tool-result': (p) => stdout.write(`\n${green('←')} ${dim(preview(p.output))}`),
-  'tool-error': (p) => stdout.write(`\n${red('✗ tool error:')} ${String(p.error)}`),
-  'finish-step': (p) => { mode = ''; stdout.write(`\n${dim(`[step: ${p.finishReason}, in ${p.usage.inputTokens ?? '?'} / out ${p.usage.outputTokens ?? '?'} tok, ${p.performance.outputTokensPerSecond?.toFixed(1) ?? '?'} tok/s]`)}`); },
-  finish: (p) => stdout.write(`\n${dim(`[done: ${p.totalUsage.inputTokens ?? '?'} in / ${p.totalUsage.outputTokens ?? '?'} out tokens total]`)}`),
+const memory = await readMemory();
+const withMemory = (prompt: string) => (memory ? `${prompt}\n\nMemory from previous sessions:\n${memory}` : prompt);
+
+const mainSystem = withMemory(`${base}
+- Delegate long-running or independent work (test suites, device flows, site exploration) to sub-agents with spawn_agent, keep coordinating, and check them with agent_status / agent_result. Give each a complete, self-contained task.`);
+const subSystem = withMemory(`${base}
+- You are a sub-agent working in the background on one task from the main agent. Finish it autonomously, then reply with a concise final report: what you did, results, failures, and evidence (file paths, logs, URLs).`);
+
+const { tools: baseTools, close } = await loadTools();
+const tools = { ...baseTools, ...subagentTools(baseTools, subSystem) };
+write(dim(`${Object.keys(tools).length} tools · context ${config.contextWindow} · workspace ${config.workspace}\n`));
+
+let session = newSession('main', mainSystem);
+let current: AbortController | undefined;
+rl.on('SIGINT', () => (current ? current.abort() : rl.close()));
+
+const commands: Record<string, (arg: string) => unknown> = {
+  '/help': () => write('/auto (toggle auto-approve) · /agents · /compact · /sessions · /resume <id> · /exit · Ctrl+C aborts a turn\n'),
+  '/auto': () => { approvals.auto = !approvals.auto; write(yellow(`auto-approve ${approvals.auto ? 'ON (guardrail denials still apply)' : 'OFF'}\n`)); },
+  '/agents': () => write(`${agentsSummary()}\n`),
+  '/compact': async () => { await compact(session, session.messages, tools); write('\n'); },
+  '/sessions': async () => write(`${(await listSessions()).join('\n') || 'none'}\n`),
+  '/resume': async (id: string) => {
+    session = { ...(await loadSession(id)), system: mainSystem };
+    write(yellow(`resumed ${id} (${session.messages.length} messages)\n`));
+  },
 };
 
-const rl = createInterface({ input: stdin, output: stdout });
-const messages: ModelMessage[] = [];
-
-stdout.write('YOU > ');
-for await (const line of rl) {
+write(dim(`session ${session.id} · /help for commands\n`));
+write('> ');
+for await (const line of lines) {
   const input = line.trim();
   if (input === '/exit') break;
-  if (input) {
-    messages.push({ role: 'user', content: input });
-    try {
-      let failure: unknown;
-      const result = streamText({ model, system, messages, tools, stopWhen: isStepCount(25), onError: ({ error }) => { failure = error; } });
-      for await (const part of result.fullStream) (render[part.type] as ((p: Part) => void) | undefined)?.(part);
-      if (failure) throw failure;
-      stdout.write('\n');
-      messages.push(...(await result.responseMessages));
-    } catch (err) {
-      messages.pop(); // drop the failed turn
-      const msg = (err as Error).message;
-      console.error('error:', msg, msg.includes('Cannot connect') ? `\n(is ${LLM_URL} reachable? for dgx_spark run \`pnpm tunnel\`)` : '');
+  const [cmd = '', ...rest] = input.split(' ');
+  try {
+    if (commands[cmd]) await commands[cmd](rest.join(' '));
+    else if (input) {
+      current = new AbortController();
+      await runTurn(session, input, { tools, handlers: render, label: 'main', maxSteps: config.maxSteps, signal: current.signal });
+      write('\n');
     }
+  } catch (err) {
+    const msg = (err as Error).message;
+    write(`\n${red('error:')} ${msg}${msg.includes('Cannot connect') ? `\n(is ${config.url} reachable? for dgx_spark run \`pnpm tunnel\`)` : ''}\n`);
+  } finally {
+    current = undefined;
   }
-  stdout.write('> ');
+  write('> ');
 }
 rl.close();
-await closeTools();
+await stopAllAgents();
+await close();
+process.exit(0);
