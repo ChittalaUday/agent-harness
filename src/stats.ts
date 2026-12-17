@@ -2,7 +2,7 @@ import { config } from './config.ts';
 import type { Session } from './agent.ts';
 import { dim, tokens } from './ui.ts';
 
-const METRICS = `${config.url.replace(/\/v1\/?$/, '')}/metrics`;
+const METRICS = process.env.LLM_METRICS_URL || `${config.url.replace(/\/v1\/?$/, '')}/metrics`;
 export type CacheCounters = { hits: number; queries: number };
 
 export async function prefixCache(): Promise<CacheCounters | undefined> {
@@ -25,14 +25,13 @@ export function contextLine(s: Session, turn?: CacheCounters): string {
   const used = s.lastInputTokens;
   const parts = [
     `context ${tokens(used)} / ${tokens(config.contextWindow)} (${pct(used, config.contextWindow)})`,
-    `compacts at ${tokens(config.compactAt * config.contextWindow)}`,
     s.summary ? `${s.covered} msgs summarized` : '',
-    turn ? `cache hit ${tokens(turn.hits)} / ${tokens(turn.queries)} prompt tokens (${pct(turn.hits, turn.queries)})` : '',
+    turn ? `cache ${pct(turn.hits, turn.queries)} of ${tokens(turn.queries)} prompt tokens` : '',
   ];
-  return dim(`[${parts.filter(Boolean).join(' · ')}]`);
+  return dim(parts.filter(Boolean).join(' · '));
 }
 
-export async function contextReport(s: Session, toolCount: number, lastTurn?: CacheCounters): Promise<string> {
+export async function contextReport(s: Session, toolInfo: string, lastTurn?: CacheCounters): Promise<string> {
   const server = await prefixCache();
   return [
     `session   ${s.id} · ${s.messages.length} messages${s.summary ? ` (${s.covered} summarized into ${tokens(JSON.stringify(s.summary).length / 4)} tokens)` : ''}`,
@@ -40,6 +39,6 @@ export async function contextReport(s: Session, toolCount: number, lastTurn?: Ca
     `cache     last turn ${lastTurn ? `${tokens(lastTurn.hits)} / ${tokens(lastTurn.queries)} prompt tokens from prefix cache (${pct(lastTurn.hits, lastTurn.queries)})` : 'n/a'}` +
       ` · server lifetime ${server ? pct(server.hits, server.queries) : 'n/a'} (vLLM prefix cache, shared by all agents)`,
     `docs      ${s.docs?.length ? `${s.docs.length} context docs · latest ${s.docs.at(-1)}` : 'none yet (written at each compaction)'}`,
-    `model     ${config.model} · max output ${tokens(config.sampling.maxOutputTokens)} · ${toolCount} tools`,
+    `model     ${config.model} · max output ${tokens(config.sampling.maxOutputTokens)} · ${toolInfo}`,
   ].join('\n');
 }

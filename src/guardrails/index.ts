@@ -1,6 +1,7 @@
-export { sandboxed, shellCommand } from './sandbox.ts';
-export { readablePath, writablePath } from './paths.ts';
-export { deniedCommand, bashAllowed } from './commands.ts';
-export { isImportant, elementLabel } from './clicks.ts';
+export { sandboxed, sandboxName, shellCommand } from './sandbox.ts';
+export { readablePath, writablePath, envFile, grantEnvFile } from './paths.ts';
+export { deniedCommand, bashDecision } from './commands.ts';
+export { isImportant, elementLabel, axLabel, rememberSnapshot } from './clicks.ts';
 export { judge } from './judge.ts';
-export { policy, approver, approvals, type Decision, type ApprovalMode } from './approval.ts';
+export { policy, approver, approvals, setApprovalMode, allowAlways, type Decision, type ApprovalMode } from './approval.ts';
+export { blockedHost } from './blocked.ts';

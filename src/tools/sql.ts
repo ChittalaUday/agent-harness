@@ -9,19 +9,22 @@ export const databases: Record<string, string> = Object.fromEntries(
 
 const READ_QUERY = /^\s*(select|with|explain|show|values|table|describe|desc|pragma\s+(table_info|table_list|index_list|index_info|foreign_key_list))\b/i;
 
-function postgres(url: string, query: string): Promise<string> {
+export const isRead = (query: string) => { const q = query.trim().replace(/;\s*$/, ''); return READ_QUERY.test(q) && !q.includes(';'); };
+
+function postgres(url: string, query: string, readOnly: boolean): Promise<string> {
   return new Promise((done) => {
     execFile('psql', [url, '-X', '--csv', '-v', 'ON_ERROR_STOP=1', '-c', query], {
-      env: { ...env, PGOPTIONS: '-c default_transaction_read_only=on -c statement_timeout=60000' },
+      env: { ...env, PGOPTIONS: `${readOnly ? '-c default_transaction_read_only=on ' : ''}-c statement_timeout=60000` },
       timeout: 120_000,
       maxBuffer: 50 * 1024 * 1024,
     }, (err, stdout, stderr) => done(err ? `error: ${(stderr || err.message).replace(url, '<db>')}` : stdout || '(no rows)'));
   });
 }
 
-function sqlite(path: string, query: string): string {
-  const db = new DatabaseSync(path, { readOnly: true });
+function sqlite(path: string, query: string, readOnly: boolean): string {
+  const db = new DatabaseSync(path, { readOnly });
   try {
+    if (!readOnly) { db.exec(query); return 'ok'; }
     const rows = db.prepare(query).all();
     return rows.length ? rows.map((r) => JSON.stringify(r)).join('\n') : '(no rows)';
   } finally {
@@ -31,8 +34,9 @@ function sqlite(path: string, query: string): string {
 
 export const sqlTools = Object.keys(databases).length ? {
   sql_query: tool({
-    description: `Run ONE read-only SQL statement (SELECT / WITH / EXPLAIN / SHOW / schema PRAGMA) against a configured database: ${Object.keys(databases).join(', ')}. ` +
-      'Writes are rejected by the database. Explore schema first (information_schema / sqlite_master) and always LIMIT large results.',
+    description: `Run SQL against a configured database: ${Object.keys(databases).join(', ')}. ` +
+      'A single SELECT / WITH / EXPLAIN / SHOW / schema PRAGMA runs read-only without approval. Anything else (INSERT, UPDATE, DELETE, DDL, several statements) is a write and is checked before it runs. ' +
+      'Explore schema first (information_schema / sqlite_master) and always LIMIT large results.',
     inputSchema: jsonSchema<{ database: string; query: string }>({
       type: 'object',
       properties: { database: { type: 'string', enum: Object.keys(databases) }, query: { type: 'string' } },
@@ -43,9 +47,11 @@ export const sqlTools = Object.keys(databases).length ? {
       const url = databases[database];
       if (!url) return `error: unknown database ${database}`;
       const statement = query.trim().replace(/;\s*$/, '');
-      if (!READ_QUERY.test(statement) || statement.includes(';')) return 'error: only a single read-only statement is allowed';
-      if (/^postgres(ql)?:\/\//.test(url)) return postgres(url, statement);
-      if (/^(sqlite:|file:)|\.(db|sqlite3?)$/.test(url)) return sqlite(url.replace(/^(sqlite|file):(\/\/)?/, ''), statement);
+      const readOnly = isRead(statement);
+      if (/^postgres(ql)?:\/\//.test(url)) return postgres(url, statement, readOnly);
+      if (/^(sqlite:|file:)|\.(db|sqlite3?)$/.test(url)) {
+        try { return sqlite(url.replace(/^(sqlite|file):(\/\/)?/, ''), statement, readOnly); } catch (err) { return `error: ${(err as Error).message}`; }
+      }
       return `error: unsupported database URL scheme for ${database} (postgres and sqlite are supported)`;
     },
   }),

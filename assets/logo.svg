@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 176" width="640" height="176" role="img" aria-label="harness: a terminal agent team">
+  <rect width="640" height="176" rx="28" fill="#120e1c"/>
+  <rect x="0.75" y="0.75" width="638.5" height="174.5" rx="27.25" fill="none" stroke="#2c2340" stroke-width="1.5"/>
+
+  <g transform="translate(34 24) scale(2)">
+    <path d="M32 30 C32 38 15 36 15 42.5 M32 30 V42.5 M32 30 C32 38 49 36 49 42.5" stroke="#6e6189" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <rect x="23" y="12" width="18" height="18" rx="5" transform="rotate(45 32 21)" fill="#e879f9"/>
+    <rect x="10.5" y="41.5" width="9" height="9" rx="2.75" transform="rotate(45 15 46)" fill="#22d3ee"/>
+    <rect x="27.5" y="41.5" width="9" height="9" rx="2.75" transform="rotate(45 32 46)" fill="#22d3ee"/>
+    <rect x="44.5" y="41.5" width="9" height="9" rx="2.75" transform="rotate(45 49 46)" fill="#22d3ee"/>
+  </g>
+
+  <g font-family="ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">
+    <text x="206" y="98" font-size="62" font-weight="700" letter-spacing="-1" fill="#f4f1fa">harness</text>
+    <rect x="474" y="52" width="28" height="52" rx="7" fill="#22d3ee">
+      <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.1s" repeatCount="indefinite"/>
+    </rect>
+    <text x="209" y="134" font-size="14.5" fill="#8b80a6"><tspan fill="#e879f9">◆</tspan> coordinator  <tspan fill="#22d3ee">◆◆◆</tspan> sub-agents  <tspan fill="#5b5172">·</tspan>  one workspace</text>
+  </g>
+</svg>

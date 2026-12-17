@@ -1,7 +1,8 @@
 import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { generateText, tool, jsonSchema, type ModelMessage } from 'ai';
-import { config, model } from '../config.ts';
+import { tool, type ModelMessage } from 'ai';
+import { schema } from './graph.ts';
+import { config, quickText } from '../config.ts';
 import type { Session } from '../agent.ts';
 
 const dir = join(config.dataDir, 'sessions');
@@ -25,7 +26,8 @@ export async function sessionIndex(query?: string, limit = 15): Promise<Entry[]>
   for (const { f, mtime } of dated.sort((a, b) => b.mtime - a.mtime)) {
     const raw = await readFile(join(dir, f), 'utf8');
     if (query && !raw.toLowerCase().includes(query.toLowerCase())) continue;
-    const s = JSON.parse(raw) as Session;
+    let s: Session;
+    try { s = JSON.parse(raw) as Session; } catch { continue; }
     const first = s.messages.find((m) => m.role === 'user');
     if (!first) continue;
     out.push({ id: s.id, title: s.title, when: new Date(mtime).toISOString().slice(0, 16).replace('T', ' '), messages: s.messages.length, first: textOf(first.content).replace(/\s+/g, ' ').slice(0, 120) });
@@ -46,19 +48,14 @@ async function digest(id: string, focus?: string): Promise<string> {
   }
   const visible = s.summary ? [s.summary, ...s.messages.slice(s.covered)] : s.messages;
   const transcript = visible.map((m) => `${m.role}: ${textOf(m.content)}`).join('\n').slice(-Math.floor(config.contextWindow * 1.6));
-  const { text } = await generateText({
-    model, maxOutputTokens: 2000, temperature: 0.3,
-    providerOptions: { llm: { chat_template_kwargs: { enable_thinking: false } } },
-    system: 'You write compact, factual digests of past agent sessions so a later session can pick up the context.',
-    prompt: `Transcript of session ${id}:\n${transcript}\n\nWrite a compact digest (at most ~300 words): the user's goals, what was done, key results and decisions, ` +
+  const text = await quickText(
+    `Transcript of session ${id}:\n${transcript}\n\nWrite a compact digest (at most ~300 words): the user's goals, what was done, key results and decisions, ` +
       `important file paths / commands / URLs / ids, and anything left unfinished.${focus ? ` Focus especially on: ${focus}` : ''}`,
-  });
+    { system: 'You write compact, factual digests of past agent sessions so a later session can pick up the context.', maxOutputTokens: 2000, temperature: 0.3, timeoutMs: 300_000 },
+  );
   if (!focus) await writeFile(cacheFile, JSON.stringify({ messages: s.messages.length, text }));
   return text;
 }
-
-const schema = <T>(properties: Record<string, object>, required: string[]) =>
-  jsonSchema<T>({ type: 'object', properties, required, additionalProperties: false });
 
 export const sessionTools = {
   list_sessions: tool({

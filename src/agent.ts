@@ -1,11 +1,15 @@
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, readdir, writeFile, rename } from 'node:fs/promises';
+import { join, extname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { streamText, generateText, isStepCount, createSummaryMessage, type ModelMessage, type ToolSet } from 'ai';
 import { config, model } from './config.ts';
 import { approver } from './guardrails/index.ts';
-import { handle, write, yellow, type Handlers } from './ui.ts';
+import { handle, line, yellow, dim, gray, type Handlers } from './ui.ts';
 import { textOf } from './tools/sessions.ts';
+import { takeImages } from './tools/index.ts';
+import { imagePart } from './images.ts';
+import { activeTools, opened } from './tools/graph.ts';
+import { suggestSkills, skillHint } from './tools/skills.ts';
 
 
 export type Session = {
@@ -17,6 +21,7 @@ export type Session = {
   covered: number;
   lastInputTokens: number;
   docs?: string[];
+  open?: string[];
 };
 
 const sessionsDir = join(config.dataDir, 'sessions');
@@ -28,7 +33,10 @@ export function newSession(title: string, system: string): Session {
 
 export async function saveSession(s: Session, messages = s.messages) {
   await mkdir(sessionsDir, { recursive: true });
-  await writeFile(join(sessionsDir, `${s.id}.json`), JSON.stringify({ ...s, messages }));
+  const file = join(sessionsDir, `${s.id}.json`);
+  const tmp = `${file}.${randomUUID()}.tmp`;
+  await writeFile(tmp, JSON.stringify({ ...s, messages }));
+  await rename(tmp, file);
 }
 
 export async function loadSession(id: string): Promise<Session> {
@@ -41,6 +49,15 @@ export async function listSessions(): Promise<string[]> {
 }
 
 const view = (s: Session, raw: ModelMessage[]) => (s.summary ? [s.summary, ...raw.slice(s.covered)] : raw);
+
+async function withScreenshots(messages: ModelMessage[]): Promise<ModelMessage[]> {
+  const last = messages.at(-1);
+  const callIds = last?.role === 'tool' ? last.content.flatMap((p) => (p.type === 'tool-result' ? [p.toolCallId] : [])) : [];
+  const files = takeImages(callIds).slice(-3);
+  if (!files.length) return messages;
+  const images = await Promise.all(files.map(imagePart));
+  return [...messages, { role: 'user', content: [{ type: 'text', text: `Screenshot${files.length > 1 ? 's' : ''} from your last tool call (${files.join(', ')}):` }, ...images] }];
+}
 
 const COMPACT_PROMPT = `Context is nearly full. Write a dense summary of everything above that a fresh copy of you needs to continue seamlessly:
 - the user's goals, constraints and preferences (verbatim where it matters)
@@ -56,7 +73,7 @@ export async function compact(s: Session, raw: ModelMessage[], tools: ToolSet): 
   while (cut < visible.length && visible[cut].role === 'tool') cut++;
   if (cut < 2) return false;
 
-  write(`\n${yellow(`[compacting ${cut} messages · last request ${s.lastInputTokens} tokens]`)}`);
+  line(yellow(`⟳ compacting ${cut} messages (context was ${s.lastInputTokens} tokens)…`));
   const docs = (s.docs ??= []);
   const doc = join(contextDir, `${s.id}-${docs.length + 1}.md`);
   const header = `# Context doc ${docs.length + 1} · session ${s.id} · ${new Date().toISOString()}\n\n`;
@@ -65,7 +82,7 @@ export async function compact(s: Session, raw: ModelMessage[], tools: ToolSet): 
   await writeFile(doc, header + transcript);
 
   const { text } = await generateText({
-    model, system: s.system, tools, toolChoice: 'none',
+    model, system: s.system, tools, activeTools: activeTools(tools, s.open), toolChoice: 'none',
     messages: [...visible.slice(0, cut), { role: 'user', content: COMPACT_PROMPT }],
     ...config.sampling,
     providerOptions: { llm: { ...config.sampling.providerOptions.llm, chat_template_kwargs: { enable_thinking: false } } },
@@ -78,14 +95,17 @@ export async function compact(s: Session, raw: ModelMessage[], tools: ToolSet): 
     `Summary of the earlier part of this session (auto-compacted). The full transcript of that part, with tool results, is saved in ${doc} — ` +
       `read or grep it (read_file / bash) whenever you need exact details the summary leaves out:\n\n${text}`,
   );
-  write(`\n${yellow(`[compacted → ${text.length} char summary · context doc ${doc}]`)}`);
+  line(yellow(`⟳ compacted into a ${text.length}-char summary`) + dim(` · saved ${doc}`));
   return true;
 }
 
-type TurnOptions = { tools: ToolSet; handlers: Handlers; label: string; maxSteps: number; signal?: AbortSignal };
+type TurnOptions = { tools: ToolSet; handlers: Handlers; label: string; maxSteps: number; signal?: AbortSignal; images?: string[] };
 
-export async function runTurn(s: Session, input: string, { tools, handlers, label, maxSteps, signal }: TurnOptions): Promise<string> {
-  s.messages.push({ role: 'user', content: input });
+export async function runTurn(s: Session, input: string, { tools, handlers, label, maxSteps, signal, images = [] }: TurnOptions): Promise<string> {
+  const picks = tools.skill && label === 'main' ? await suggestSkills(input, signal) : [];
+  if (picks.length) line(gray(`✦ skills that may fit: ${picks.join(', ')}`));
+  const text = `${input}${skillHint(picks)}`;
+  s.messages.push({ role: 'user', content: images.length ? [{ type: 'text', text }, ...(await Promise.all(images.map(imagePart)))] : text });
   let failure: unknown;
   try {
     const result = streamText({
@@ -96,11 +116,12 @@ export async function runTurn(s: Session, input: string, { tools, handlers, labe
       ...config.sampling,
       prepareStep: async ({ steps, responseMessages }) => {
         const raw = [...s.messages, ...responseMessages];
+        s.open = [...new Set([...(s.open ?? []), ...opened(steps.at(-1)?.toolCalls ?? [])])];
         const last = steps.at(-1)?.usage;
         s.lastInputTokens = last ? (last.inputTokens ?? 0) + (last.outputTokens ?? 0) : s.lastInputTokens;
         if (s.lastInputTokens > config.compactAt * config.contextWindow && (await compact(s, raw, tools))) s.lastInputTokens = 0;
         void saveSession(s, raw);
-        return s.summary ? { messages: view(s, raw) } : {};
+        return { activeTools: activeTools(tools, s.open), messages: await withScreenshots(view(s, raw)) };
       },
       onError: ({ error }) => { failure = error; },
     });

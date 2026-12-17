@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harness Architecture</title>
+<link rel="stylesheet" href="architecture.css">
+</head>
+<body>
+
+<!-- ═══ HERO ═══ -->
+<header class="hero reveal" data-animate>
+  <div class="hero-inner">
+    <h1>Harness — Agent Orchestrator</h1>
+    <p class="subtitle">Terminal-based autonomous engineering and QA agent. A coordinator plans work, spawns sub-agents, and delegates to tool groups: browser, mobile, desktop, code.</p>
+    <div class="hero-badges">
+      <span class="badge accent">TypeScript</span>
+      <span class="badge">AI SDK v7</span>
+      <span class="badge">OpenAI-compatible LLM</span>
+      <span class="badge">MCP Servers</span>
+      <span class="badge">28 Skills</span>
+      <span class="badge">OS Sandbox</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══ STATS ═══ -->
+<div class="stats reveal reveal-delay-1" data-animate>
+  <div class="stat"><div class="stat-value">22</div><div class="stat-label">Source Files</div></div>
+  <div class="stat"><div class="stat-value">1,595</div><div class="stat-label">Lines of Code</div></div>
+  <div class="stat"><div class="stat-value">17</div><div class="stat-label">Core Tools</div></div>
+  <div class="stat"><div class="stat-value">4</div><div class="stat-label">MCP Groups</div></div>
+  <div class="stat"><div class="stat-value">6</div><div class="stat-label">Guardrails</div></div>
+  <div class="stat"><div class="stat-value">28</div><div class="stat-label">Skills</div></div>
+  <div class="stat"><div class="stat-value">150</div><div class="stat-label">Max Steps (main)</div></div>
+  <div class="stat"><div class="stat-value">400</div><div class="stat-label">Max Steps (agent)</div></div>
+  <div class="stat"><div class="stat-value">4</div><div class="stat-label">Max Sub-agents</div></div>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main content-col">
+
+  <!-- Search Bar -->
+  <div class="search-bar reveal" data-animate>
+    <span class="search-icon">🔍</span>
+    <input type="text" class="search-input" id="searchInput" placeholder="Search modules, tools, skills..." aria-label="Search architecture">
+    <button class="search-clear" id="searchClear" aria-label="Clear search">×</button>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="tab-bar reveal" data-animate role="tablist" aria-label="Architecture views">
+    <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-overview" id="tab-overview">Overview</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-modules" id="tab-modules">Modules</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-flows" id="tab-flows">Flows</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-guardrails" id="tab-guardrails">Guardrails</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-config" id="tab-config">Config</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-skills" id="tab-skills">Skills</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-layout" id="tab-layout">Layout</button>
+  </div>
+
+  <!-- ═══ OVERVIEW PANEL ═══ -->
+  <div class="tab-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" aria-hidden="false">
+
+    <!-- Architecture Diagram -->
+    <div class="section-title reveal" data-animate>System Architecture</div>
+    <div class="arch-diagram reveal" data-animate>
+      <div class="arch-layer">
+        <div class="arch-layer-label">User Input</div>
+        <div class="arch-layer-items">
+          <div class="arch-node" tabindex="0" role="button" aria-label="Terminal readline interface" data-tooltip="Click for details" style="--node-color: var(--text-muted);">
+            <span class="node-label">Terminal (readline)</span>
+            <span class="node-expand">▾</span>
+          </div>
+        </div>
+        <div class="arch-detail-panel" aria-hidden="true">
+          <h4>Terminal Interface</h4>
+          <p>Readline-based CLI with ANSI rendering, streaming markdown, status bar with spinner, and command palette (/help, /new, /mode, /compact, /sessions, /resume).</p>
+          <div class="detail-files"><span class="detail-file">src/ui.ts</span><span class="detail-file">src/index.ts</span></div>
+        </div>
+      </div>
+      <div class="arch-arrow">down arrow</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">Main Coordinator (src/index.ts → src/agent.ts)</div>
+        <div class="arch-layer-items">
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--green);">
+            <span class="node-label">Main Session</span>
+            <span class="node-sub">150 steps max</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--green);">
+            <span class="node-label">System Prompt</span>
+            <span class="node-sub">COORDINATOR role</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--green);">
+            <span class="node-label">runTurn()</span>
+            <span class="node-sub">streamText loop</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--green);">
+            <span class="node-label">Compact()</span>
+            <span class="node-sub">auto at 70%</span>
+            <span class="node-expand">▾</span>
+          </div>
+        </div>
+        <div class="arch-detail-panel" aria-hidden="true">
+          <h4>Main Coordinator</h4>
+          <p>The central orchestrator. Creates the main session, builds the system prompt with COORDINATOR role instructions, runs the streamText loop with tool calls, and triggers compaction when context reaches 70%.</p>
+          <div class="detail-files"><span class="detail-file">src/index.ts</span><span class="detail-file">src/agent.ts</span></div>
+        </div>
+      </div>
+      <div class="arch-arrow">down arrow</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">Sub-agents (src/subagents.ts)</div>
+        <div class="arch-layer-items">
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--cyan);">
+            <span class="node-label">spawn_agent()</span>
+            <span class="node-sub">1 agent</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--cyan);">
+            <span class="node-label">run_phase()</span>
+            <span class="node-sub">swarm up to 8</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--cyan);">
+            <span class="node-label">agent_status()</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--cyan);">
+            <span class="node-label">agent_result()</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--cyan);">
+            <span class="node-label">agent_stop()</span>
+            <span class="node-expand">▾</span>
+          </div>
+        </div>
+        <div class="arch-detail-panel" aria-hidden="true">
+          <h4>Sub-agent Orchestration</h4>
+          <p>Background agents with isolated sessions, own tool sets, and their own readline. run_phase() runs a swarm in parallel, waiting for all to finish. Concurrency limit: 4 agents.</p>
+          <div class="detail-files"><span class="detail-file">src/subagents.ts</span></div>
+        </div>
+      </div>
+      <div class="arch-arrow">down arrow</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">Tool Execution (src/tools/)</div>
+        <div class="arch-layer-items">
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--accent);">
+            <span class="node-label">code.ts</span>
+            <span class="node-sub">bash, read, write, edit</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--accent);">
+            <span class="node-label">memory.ts</span>
+            <span class="node-sub">remember, forget</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--accent);">
+            <span class="node-label">sessions.ts</span>
+            <span class="node-sub">list, recall</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--accent);">
+            <span class="node-label">skills.ts</span>
+            <span class="node-sub">skill, suggest</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--accent);">
+            <span class="node-label">graph.ts</span>
+            <span class="node-sub">tool_graph, open</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--accent);">
+            <span class="node-label">sql.ts</span>
+            <span class="node-sub">sql_query</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--purple);">
+            <span class="node-label">mcp.ts</span>
+            <span class="node-sub">MCP client loader</span>
+            <span class="node-expand">▾</span>
+          </div>
+        </div>
+        <div class="arch-detail-panel" aria-hidden="true">
+          <h4>Tool Execution Layer</h4>
+          <p>All local tools: bash (sync + background), read/write/edit files, memory persistence, session management, skill loading, tool graph management, SQL queries, and MCP client integration.</p>
+          <div class="detail-files"><span class="detail-file">src/tools/code.ts</span><span class="detail-file">src/tools/mcp.ts</span><span class="detail-file">src/tools/memory.ts</span><span class="detail-file">src/tools/sessions.ts</span><span class="detail-file">src/tools/skills.ts</span><span class="detail-file">src/tools/graph.ts</span><span class="detail-file">src/tools/sql.ts</span></div>
+        </div>
+      </div>
+      <div class="arch-arrow">down arrow</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">MCP Servers (mcp.json)</div>
+        <div class="arch-layer-items">
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--purple);">
+            <span class="node-label">Browser</span>
+            <span class="node-sub">Lightpanda</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--purple);">
+            <span class="node-label">Mobile</span>
+            <span class="node-sub">@mobilenext/mobile-mcp</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--purple);">
+            <span class="node-label">Headful</span>
+            <span class="node-sub">@playwright/mcp</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--purple);">
+            <span class="node-label">Computer</span>
+            <span class="node-sub">cua-driver (macOS)</span>
+            <span class="node-expand">▾</span>
+          </div>
+        </div>
+        <div class="arch-detail-panel" aria-hidden="true">
+          <h4>MCP Server Integrations</h4>
+          <p>External tool servers loaded via @ai-sdk/mcp (Stdio transport). Browser (Lightpanda headless), Mobile (Android via adb), Headful (Playwright visible Chrome), Computer (macOS desktop automation via cua-driver).</p>
+          <div class="detail-files"><span class="detail-file">mcp.json</span><span class="detail-file">src/tools/mcp.ts</span></div>
+        </div>
+      </div>
+      <div class="arch-arrow">down arrow</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">Guardrails (src/guardrails/) — applied at every tool call</div>
+        <div class="arch-layer-items">
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--orange);">
+            <span class="node-label">Sandbox</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--orange);">
+            <span class="node-label">Paths</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--orange);">
+            <span class="node-label">Commands</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--orange);">
+            <span class="node-label">Clicks</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--orange);">
+            <span class="node-label">Judge</span>
+            <span class="node-expand">▾</span>
+          </div>
+          <div class="arch-node" tabindex="0" role="button" data-tooltip="Click for details" style="--node-color: var(--orange);">
+            <span class="node-label">Approval</span>
+            <span class="node-expand">▾</span>
+          </div>
+        </div>
+        <div class="arch-detail-panel" aria-hidden="true">
+          <h4>Guardrail System</h4>
+          <p>Six guardrail modules applied at every tool call: OS sandbox (seatbelt/bubblewrap), path validation (workspace enforcement), command policy (deny list), click safety (element labeling), LLM judge (approval gate), and approval modes (model/ask/auto).</p>
+          <div class="detail-files"><span class="detail-file">src/guardrails/sandbox.ts</span><span class="detail-file">src/guardrails/paths.ts</span><span class="detail-file">src/guardrails/commands.ts</span><span class="detail-file">src/guardrails/clicks.ts</span><span class="detail-file">src/guardrails/judge.ts</span><span class="detail-file">src/guardrails/approval.ts</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODULES PANEL ═══ -->
+  <div class="tab-panel" role="tabpanel" id="panel-modules" aria-labelledby="tab-modules" aria-hidden="true">
+    <div class="section-title reveal" data-animate>Source Modules</div>
+
+    <div class="filter-bar reveal" data-animate>
+      <span class="filter-label">Filter:</span>
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="core">Core</button>
+      <button class="filter-btn" data-filter="tools">Tools</button>
+      <button class="filter-btn" data-filter="ui">UI</button>
+    </div>
+
+    <div class="module-grid reveal" data-animate>
+      <div class="module-card card" data-category="core">
+        <div class="module-header" tabindex="0" role="button" aria-expanded="false">
+          <span class="m-name">Main Entry</span>
+          <span class="m-path">src/index.ts</span>
+          <span class="m-toggle">▾</span>
+        </div>
+        <div class="module-body"><div class="module-body-inner">
+          <p class="module-desc">Bootstrap: loads tools, builds system prompts for main and sub agents, registers commands (/help, /new, /mode, /compact, /sessions, /resume), starts the readline loop, handles errors and shutdown.</p>
+          <div class="module-files"><span class="module-file">config.ts</span><span class="module-file">agent.ts</span><span class="module-file">subagents.ts</span><span class="module-file">tools/*</span><span class="module-file">guardrails/*</span><span class="module-file">ui.ts</span><span class="module-file">stats.ts</span></div>
+        </div></div>
+      </div>
+
+      <div class="module-card card" data-category="core">
+        <div class="module-header" tabindex="0" role="button" aria-expanded="false">
+          <span class="m-name">Agent Session</span>
+          <span class="m-path">src/agent.ts</span>
+          <span class="m-toggle">▾</span>
+        </div>
+        <div class="module-body"><div class="module-body-inner">
+          <p class="module-desc">Session lifecycle: create, save, load, list. runTurn() streams LLM text with tool calls, handles compaction (summary and transcript to .md docs), attaches screenshots, tracks tokens. Auto-compact at 70% context.</p>
+          <div class="module-files"><span class="module-file">Session type</span><span class="module-file">newSession()</span><span class="module-file">saveSession()</span><span class="module-file">loadSession()</span><span class="module-file">compact()</span><span class="module-file">runTurn()</span></div>
+        </div></div>
+      </div>
+
+      <div class="module-card card" data-category="core">
+        <div class="module-header" tabindex="0" role="button" aria-expanded="false">
+          <span class="m-name">Sub-agents</span>
+          <span class="m-path">src/subagents.ts</span>
+          <span class="m-toggle">▾</span>
+        </div>
+        <div class="module-body"><div class="module-body-inner">
+          <p class="module-desc">Spawn background agents with isolated sessions, own tool sets, and their own readline. run_phase() runs a swarm of agents in parallel, waiting for all to finish. Concurrency limit: 4 agents.</p>
+          <div class="module-files"><span class="module-file">spawn_agent()</span><span class="module-file">run_phase()</span><span class="module-file">agent_status()</span><span class="module-file">agent_result()</span><span class="module-file">agent_stop()</span><span class="module-file">stopAllAgents()</span></div>
+        </div></div>
+      </div>
+
+      <div class="module-card card" data-category="tools">
+        <div class="module-header" tabindex="0" role="button" aria-expanded="false">
+          <span class="m-name">Code Tools</span>
+          <span class="m-path">src/tools/code.ts</span>
+          <span class="m-toggle">▾</span>
+        </div>
+        <div class="module-body"><div class="module-body-inner">
+          <p class="module-desc">bash (sync and background), read_file, write_file, edit_file. Background processes tracked by PID, output logged to .harness/logs/. Shell sandboxed via seatbelt or bubblewrap.</p>
+          <div class="module-files"><span class="module-file">bash</span><span class="module-file">read_file</span><span class="module-file">write_file</span><span class="module-file">edit_file</span><span class="module-file">killBackground()</span></div>
+        </div></div>
+      </div>
+
+      <div class="module-card card" data-category="tools">
+        <div class="module-header" tabindex="0" role="button" aria-expanded="false">
+          <span class="m-name">MCP Client</span>
+          <span class="m-path">src/tools/mcp.ts</span>
+          <span class="m-toggle">▾</span>
+        </div>
+        <div class="module-body"><div class="module-body-inner">
+          <p class="module-desc">Loads MCP servers from mcp.json via @ai-sdk/mcp (Stdio transport). Respects platform filters, disabled flag, prefix config. Wraps tool outputs: shrinks images to 1280px, clips text to 20K, rewrites output paths to screenshots dir.</p>
+          <div class="module-files"><span class="module-file">mcpSources()</span><span class="module-file">StdioMCPTransport</span><span class="module-file">fitForModel()</span><span class="module-file">intoScreenshots()</span></div>
+        </div></div>
+      </div>
+
+      <div class="module-card card" data-category="tools">
+        <div class="module-header" tabindex="0" role="button" aria-expanded="false">
+          <span class="m-name">Skills</span>
+          <span class="m-path">src/tools/skills.ts</span>
+          <span class="m-toggle">▾</span>
+        </div>
+        <div class="module-body"><div class="module-body-inner">
+          <p class="module-desc">Auto-discovers skills from skills/*/SKILL.md (frontmatter name and description). skill tool loads a skill's full body and supporting files. suggestSkills() uses LLM to match request to best 3 skills.</p>
+          <div class="module-files"><span class="module-file">skills[]</span><span class="module-file">skill()</span><span class="module-file">suggestSkills()</span><span class="module-file">skillHint()</span><span class="module-file">parseSkill()</span></div>
+        </div></div>
+      </div>
+
+      <div class="module-card card" data-category="tools">
+        <div class="module-header" tabindex="0" role="button" aria-expanded="false">
+          <span class="m-name">Sessions</span>
+          <span class="m-path">src/tools/sessions.ts</span>
+          <span class="m-toggle">▾</span>
+        </div>
+        <div class="module-body"><div class="module-body-inner">
+          <p class="module-desc">list_sessions() indexes session files with title, date, message count, first user message. recall_session() generates an LLM digest (cached as .digest.json). textOf() extracts readable summaries.</p>
+          <div class="module-files"><span class="module-file">list_sessions()</span><span class="module-file">recall_session()</span><span class="module-file">digest()</span><span class="module-file">sessionIndex()</span><span class="module-file">formatIndex()</span></div>
+        </div></div>
+      </div>
+
+      <div class="module-card card" data-category="ui">
+        <div class="module-header" tabindex="0" role="button" aria-expanded="false">
+          <span class="m-name">Terminal UI</span>
+          <span class="m-path">src/ui.ts</span>
+          <span class="m-toggle">▾</span>
+        </div>
+        <div class="module-body"><div class="module-body-inner">
+          <p class="module-desc">ANSI terminal rendering: status bar with spinner, streaming markdown (headings, bold, italic, lists, code fences, tables), user message highlighting, agent tags, token counters, approval prompts.</p>
+          <div class="module-files"><span class="module-file">rl (readline)</span><span class="module-file">line()</span><span class="module-file">write()</span><span class="module-file">activity()/idle()</span><span class="module-file">markdownLine()</span><span class="module-file">render (Handlers)</span><span class="module-file">ask()</span><span class="module-file">agentTag()</span></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ FLOWS PANEL ═══ -->
+  <div class="tab-panel" role="tabpanel" id="panel-flows" aria-labelledby="tab-flows" aria-hidden="true">
+    <div class="section-title reveal" data-animate>Execution Flows</div>
+
+    <div class="flow-container reveal" data-animate>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px;">Main agent turn:</p>
+      <div class="flow-step-row">
+        <div class="flow-node highlight">User input</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">suggestSkills()</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node highlight">streamText()</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">tool call</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node warn">Guardrails</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">execute</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">fitForModel()</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">saveSession()</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">next step</div>
+      </div>
+      <div class="flow-step-row">
+        <div class="flow-node" style="border-color:var(--text-muted);">repeat until maxSteps or finish</div>
+      </div>
+    </div>
+
+    <div class="flow-container reveal" data-animate>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px;">Compaction (at 70% context):</p>
+      <div class="flow-step-row">
+        <div class="flow-node">Context nearly full</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">Cut old messages</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">Save transcript to .md</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">LLM generates summary</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">Write summary + transcript to doc</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">Add summary message to session</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node highlight">Context freed</div>
+      </div>
+    </div>
+
+    <div class="flow-container reveal" data-animate>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px;">Sub-agent lifecycle:</p>
+      <div class="flow-step-row">
+        <div class="flow-node highlight">spawn_agent()</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">Create isolated session</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">Open tool groups</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node highlight">runTurn() (400 steps)</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">Agent works</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">Close sessions</div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node highlight">agent_result()</div>
+      </div>
+    </div>
+
+    <!-- Session Lifecycle -->
+    <div class="section-title reveal" data-animate style="margin-top:32px;">Session Lifecycle</div>
+    <div class="lifecycle reveal" data-animate>
+      <div class="lc-step">
+        <div class="lc-box" style="border-color:var(--green);">newSession()</div>
+        <span class="lc-label">Create</span>
+      </div>
+      <span class="lc-arrow">→</span>
+      <div class="lc-step">
+        <div class="lc-box">runTurn()</div>
+        <span class="lc-label">Stream</span>
+      </div>
+      <span class="lc-arrow">→</span>
+      <div class="lc-step">
+        <div class="lc-box">saveSession()</div>
+        <span class="lc-label">Persist</span>
+      </div>
+      <span class="lc-arrow">→</span>
+      <div class="lc-step">
+        <div class="lc-box" style="border-color:var(--orange);">compact()</div>
+        <span class="lc-label">70% full</span>
+      </div>
+      <span class="lc-arrow">→</span>
+      <div class="lc-step">
+        <div class="lc-box">context doc</div>
+        <span class="lc-label">.md file</span>
+      </div>
+      <span class="lc-arrow">→</span>
+      <div class="lc-step">
+        <div class="lc-box" style="border-color:var(--purple);">recall_session()</div>
+        <span class="lc-label">Digest</span>
+      </div>
+      <span class="lc-arrow">→</span>
+      <div class="lc-step">
+        <div class="lc-box">resume or /new</div>
+        <span class="lc-label">Next</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ GUARDRAILS PANEL ═══ -->
+  <div class="tab-panel" role="tabpanel" id="panel-guardrails" aria-labelledby="tab-guardrails" aria-hidden="true">
+    <div class="section-title reveal" data-animate>Guardrails</div>
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:20px;" class="reveal" data-animate>Click any card to expand details. All guardrails apply at every tool call.</p>
+
+    <div class="guard-grid reveal" data-animate>
+      <div class="guard-card card" tabindex="0" role="button" aria-expanded="false" style="--node-color: var(--green);">
+        <div class="g-header">
+          <span class="g-name" style="color:var(--green)">Sandbox</span>
+          <span class="g-path">sandbox.ts</span>
+          <span class="g-toggle">▾</span>
+        </div>
+        <p class="g-desc">macOS seatbelt (sandbox-exec) or Linux bubblewrap. Shell commands run in an OS-level sandbox that enforces workspace-only writes. Falls back to no-sandbox (asks user first for writes).</p>
+        <div class="g-detail">
+          <p><strong>How it works:</strong> Defines a sandbox profile with allow/deny rules. On macOS, uses seatbelt (sandbox-exec) with subpath bindings. On Linux, uses bubblewrap with read-only root and bind-mounted writable dirs. Falls back to no-sandbox if neither is available.</p>
+          <p><strong>Writable paths:</strong> workspace, /tmp, ~/.npm, ~/.cache, ~/.gradle, ~/.android, ~/.cargo/registry, ~/Library/Caches, ~/Library/pnpm, ~/.local/share/pnpm</p>
+        </div>
+      </div>
+
+      <div class="guard-card card" tabindex="0" role="button" aria-expanded="false" style="--node-color: var(--purple);">
+        <div class="g-header">
+          <span class="g-name" style="color:var(--purple)">Path Validation</span>
+          <span class="g-path">paths.ts</span>
+          <span class="g-toggle">▾</span>
+        </div>
+        <p class="g-desc">readablePath() resolves relative paths to workspace root, blocks secrets (.env, SSH keys, .npmrc). writablePath() additionally verifies the resolved path is inside the workspace directory.</p>
+        <div class="g-detail">
+          <p><strong>Blocked paths:</strong> .env, .env.* , id_rsa, id_ed25519, .npmrc, .ssh/, .aws/, .gnupg/</p>
+          <p><strong>Workspace enforcement:</strong> All write operations resolve through writablePath() which throws if the path escapes the workspace directory.</p>
+        </div>
+      </div>
+
+      <div class="guard-card card" tabindex="0" role="button" aria-expanded="false" style="--node-color: var(--red);">
+        <div class="g-header">
+          <span class="g-name" style="color:var(--red)">Command Policy</span>
+          <span class="g-path">commands.ts</span>
+          <span class="g-toggle">▾</span>
+        </div>
+        <p class="g-desc">Hard-blocks: sudo, rm -rf /, disk writes, fork bombs, piped scripts, force push, destructive git, power control, destructive adb, chmod 777, secrets access, DB clients. Allows: read commands, safe workspace writes, git read ops, adb read ops, safe curl and wget.</p>
+        <div class="g-detail">
+          <p><strong>Deny list:</strong> sudo/su/doas, recursive delete of /, mkfs/dd, fork bombs, piped remote scripts, force push, destructive git, shutdown/reboot, destructive adb, chmod 777, secrets access, database clients</p>
+          <p><strong>Allow list:</strong> cd, ls, pwd, cat, head, tail, wc, grep, find (no -exec), sed (no -i), mkdir, touch, cp, mv, rm, ln, chmod, tee, tar, node, npm, npx, pnpm, yarn, bun, deno, tsc, python, pytest, jest, vitest, playwright</p>
+        </div>
+      </div>
+
+      <div class="guard-card card" tabindex="0" role="button" aria-expanded="false" style="--node-color: var(--pink);">
+        <div class="g-header">
+          <span class="g-name" style="color:var(--pink)">Click Safety</span>
+          <span class="g-path">clicks.ts</span>
+          <span class="g-toggle">▾</span>
+        </div>
+        <p class="g-desc">Extracts element labels (innerText, aria-label, value) from the last snapshot. Flags important elements: buy, delete, send, publish, cancel, subscribe, etc. Auto-approves non-important clicks.</p>
+        <div class="g-detail">
+          <p><strong>Important keywords:</strong> buy, purchase, pay, payment, checkout, subscribe, unsubscribe, delete, remove, destroy, send, transfer, publish, post, tweet, share, donate, book now, reserve, confirm, approve, deactivate, close account, cancel, upgrade, downgrade, refund</p>
+          <p><strong>Interaction tools:</strong> click, press, browser_click, browser_press_key</p>
+        </div>
+      </div>
+
+      <div class="guard-card card" tabindex="0" role="button" aria-expanded="false" style="--node-color: var(--cyan);">
+        <div class="g-header">
+          <span class="g-name" style="color:var(--cyan)">LLM Judge</span>
+          <span class="g-path">judge.ts</span>
+          <span class="g-toggle">▾</span>
+        </div>
+        <p class="g-desc">In model mode, calls the LLM to decide if a tool call is safe. Allows: local dev, testing, emulator driving, localhost requests. Asks: payments, real-world posts, production data, credentials, physical devices.</p>
+        <div class="g-detail">
+          <p><strong>System prompt:</strong> "You are the approval gate for an autonomous QA/testing agent. Decide whether a tool call may run without the user, or needs the user's attention."</p>
+          <p><strong>Allow:</strong> navigating/clicking ordinary UI, local builds/tests, emulator driving, reading logs, localhost requests, killing agent-started processes</p>
+          <p><strong>Ask:</strong> payments, real-world posts, production data, credentials, production hosts, physical personal devices</p>
+        </div>
+      </div>
+
+      <div class="guard-card card" tabindex="0" role="button" aria-expanded="false" style="--node-color: var(--orange);">
+        <div class="g-header">
+          <span class="g-name" style="color:var(--orange)">Approval Gate</span>
+          <span class="g-path">approval.ts</span>
+          <span class="g-toggle">▾</span>
+        </div>
+        <p class="g-desc">Three modes: model (LLM decides), ask (user approves), auto (all pass). LOCAL_AUTO set for 30+ safe tools. "Always allow" remembers user decisions per tool and command. Policy() then approver() then tool call.</p>
+        <div class="g-detail">
+          <p><strong>LOCAL_AUTO tools:</strong> read_file, write_file, edit_file, sql_query, remember, forget, spawn_agent, agent_status, agent_result, agent_stop, screenshot, list_sessions, recall_session, tool_graph, open_tools, run_phase, skill, browser_navigate, browser_snapshot, browser_take_screenshot, browser_wait_for, browser_console_messages, browser_network_requests, browser_tabs, browser_hover, browser_resize, browser_close</p>
+          <p><strong>Always allow key:</strong> bash:command_name (for bash) or tool_name (for others)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CONFIG PANEL ═══ -->
+  <div class="tab-panel" role="tabpanel" id="panel-config" aria-labelledby="tab-config" aria-hidden="true">
+    <div class="section-title reveal" data-animate>Configuration (src/config.ts)</div>
+
+    <div class="toggle-group reveal" data-animate>
+      <span class="toggle-label">Dim non-essential values</span>
+      <div class="toggle-switch" role="switch" aria-checked="false" tabindex="0" id="toggleAll"></div>
+    </div>
+
+    <div class="config-grid reveal" data-animate>
+      <div class="config-item"><div class="key">LLM URL</div><div class="val">LLM_URL (env)</div></div>
+      <div class="config-item"><div class="key">LLM Model</div><div class="val">LLM_MODEL (env)</div></div>
+      <div class="config-item"><div class="key">Context Window</div><div class="val">Auto-detected / 262K</div></div>
+      <div class="config-item"><div class="key">Temperature</div><div class="val">0.6</div></div>
+      <div class="config-item"><div class="key">Top P</div><div class="val">0.95</div></div>
+      <div class="config-item"><div class="key">Max Output Tokens</div><div class="val">32,768</div></div>
+      <div class="config-item"><div class="key">Compact At</div><div class="val">70% of context</div></div>
+      <div class="config-item"><div class="key">Keep Recent</div><div class="val">20% verbatim</div></div>
+      <div class="config-item"><div class="key">Max Steps (main)</div><div class="val">150</div></div>
+      <div class="config-item"><div class="key">Max Steps (sub-agent)</div><div class="val">400</div></div>
+      <div class="config-item"><div class="key">Max Sub-agents</div><div class="val">4</div></div>
+      <div class="config-item"><div class="key">Sub-agent Timeout</div><div class="val">4 hours</div></div>
+      <div class="config-item"><div class="key">Bash Timeout</div><div class="val">120s (30m max)</div></div>
+      <div class="config-item"><div class="key">Max Tool Text</div><div class="val">20,000 chars</div></div>
+      <div class="config-item"><div class="key">Memory Budget</div><div class="val">8,000 chars</div></div>
+      <div class="config-item"><div class="key">Data Directory</div><div class="val">.harness/</div></div>
+    </div>
+
+    <!-- Context usage bar -->
+    <div class="reveal" data-animate style="margin-top:24px;">
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Auto-compact at 70% of context window</p>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: 70%;"></div>
+      </div>
+      <p style="font-size:10px;color:var(--text-muted);margin-top:4px;">Keeps 20% of messages verbatim, summarizes the rest</p>
+    </div>
+  </div>
+
+  <!-- ═══ SKILLS PANEL ═══ -->
+  <div class="tab-panel" role="tabpanel" id="panel-skills" aria-labelledby="tab-skills" aria-hidden="true">
+    <div class="section-title reveal" data-animate>Skills (28 playbooks)</div>
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:20px;" class="reveal" data-animate>Click skills to highlight related ones. Skills are auto-discovered from skills/*/SKILL.md.</p>
+
+    <div class="filter-bar reveal" data-animate>
+      <span class="filter-label">Categories:</span>
+      <button class="filter-btn active" data-skill-filter="all">All</button>
+      <button class="filter-btn" data-skill-filter="design">Design</button>
+      <button class="filter-btn" data-skill-filter="process">Process</button>
+      <button class="filter-btn" data-skill-filter="review">Review</button>
+    </div>
+
+    <div class="skill-list reveal" data-animate>
+      <span class="skill-tag" data-skill-category="design">ask-matt</span>
+      <span class="skill-tag" data-skill-category="review">code-review</span>
+      <span class="skill-tag" data-skill-category="design">codebase-design</span>
+      <span class="skill-tag" data-skill-category="review">diagnosing-bugs</span>
+      <span class="skill-tag" data-skill-category="design">domain-modeling</span>
+      <span class="skill-tag" data-skill-category="process">grill-me</span>
+      <span class="skill-tag" data-skill-category="process">grill-with-docs</span>
+      <span class="skill-tag" data-skill-category="process">grilling</span>
+      <span class="skill-tag" data-skill-category="process">handoff</span>
+      <span class="skill-tag" data-skill-category="design">impeccable</span>
+      <span class="skill-tag" data-skill-category="process">implement</span>
+      <span class="skill-tag" data-skill-category="process">implement-spec</span>
+      <span class="skill-tag" data-skill-category="design">improve-codebase-architecture</span>
+      <span class="skill-tag" data-skill-category="review">pr</span>
+      <span class="skill-tag" data-skill-category="design">prototype</span>
+      <span class="skill-tag" data-skill-category="process">research</span>
+      <span class="skill-tag" data-skill-category="review">retro</span>
+      <span class="skill-tag" data-skill-category="process">setup-matt-pocock-skills</span>
+      <span class="skill-tag" data-skill-category="process">tdd</span>
+      <span class="skill-tag" data-skill-category="process">teach</span>
+      <span class="skill-tag" data-skill-category="process">to-questionnaire</span>
+      <span class="skill-tag" data-skill-category="process">to-spec</span>
+      <span class="skill-tag" data-skill-category="process">to-tickets</span>
+      <span class="skill-tag" data-skill-category="review">triage</span>
+      <span class="skill-tag" data-skill-category="process">wait-what</span>
+      <span class="skill-tag" data-skill-category="process">wayfinder</span>
+      <span class="skill-tag" data-skill-category="process">wizard</span>
+      <span class="skill-tag" data-skill-category="process">writing-for-agents</span>
+    </div>
+  </div>
+
+  <!-- ═══ LAYOUT PANEL ═══ -->
+  <div class="tab-panel" role="tabpanel" id="panel-layout" aria-labelledby="tab-layout" aria-hidden="true">
+    <div class="section-title reveal" data-animate>Data Layout</div>
+    <div class="data-layout reveal" data-animate>
+<pre>harness/
+├── src/
+│   ├── index.ts          # Main entry: bootstrap, commands, readline loop
+│   ├── agent.ts          # Session lifecycle: create, save, compact, runTurn
+│   ├── subagents.ts      # Sub-agent orchestration: spawn, phase, status, result, stop
+│   ├── config.ts         # LLM config, sampling params, timeouts, paths
+│   ├── ui.ts             # Terminal UI: ANSI rendering, markdown, status bar, tables
+│   ├── stats.ts          # Prefix cache metrics, context reporting
+│   ├── tools/
+│   │   ├── index.ts      # Tool loader: merges local + MCP tools, fitForModel
+│   │   ├── code.ts       # bash, read_file, write_file, edit_file, killBackground
+│   │   ├── mcp.ts        # MCP server loader from mcp.json
+│   │   ├── memory.ts     # remember, forget (durable memory)
+│   │   ├── sessions.ts   # list_sessions, recall_session (with LLM digest)
+│   │   ├── skills.ts     # skill, suggestSkills (auto-discovery from skills/)
+│   │   ├── graph.ts      # tool_graph, open_tools (tool group management)
+│   │   └── sql.ts        # sql_query (read-only Postgres/SQLite)
+│   └── guardrails/
+│       ├── index.ts      # Re-exports all guardrail modules
+│       ├── sandbox.ts    # seatbelt (macOS) / bubblewrap (Linux) sandbox
+│       ├── paths.ts      # readablePath, writablePath (workspace enforcement)
+│       ├── commands.ts   # deniedCommand, bashAllowed (command allowlist)
+│       ├── clicks.ts     # isImportant, elementLabel, axLabel
+│       ├── judge.ts      # LLM-based approval judge
+│       └── approval.ts   # policy, approver, 3 approval modes
+├── skills/               # 28 skill playbooks (SKILL.md per skill)
+├── .harness/             # Data directory
+│   ├── sessions/         # Saved session JSON files
+│   ├── context/          # Compaction context docs (.md)
+│   ├── memory.md         # Durable memory
+│   └── logs/             # Background process logs
+├── screenshots/          # Browser/mobile/computer screenshots
+├── mcp.json              # MCP server definitions (browser, mobile, headful, computer)
+├── package.json          # Dependencies: ai, @ai-sdk/mcp, @ai-sdk/openai-compatible
+└── architecture.html     # This file</pre>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ MODAL ═══ -->
+<div class="modal-overlay" id="modalOverlay" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Module Details</span>
+      <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn" id="modalDismiss">Close</button>
+    </div>
+  </div>
+</div>
+
+<footer class="reveal" data-animate>
+  Harness · Autonomous Engineering and QA Agent · Built with AI SDK + OpenAI-compatible LLM · 22 files · 1,595 LOC · src/
+</footer>
+
+<script src="architecture.js" defer></script>
+</body>
+</html>

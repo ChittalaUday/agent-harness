@@ -2,11 +2,23 @@
   "name": "harness",
   "version": "0.0.0",
   "private": true,
+  "description": "A terminal AI agent for any OpenAI-compatible model server.",
+  "license": "MIT",
+  "author": "Uday Chittala (https://github.com/ChittalaUday)",
+  "contributors": [
+    "Claude (Anthropic) <noreply@anthropic.com>"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ChittalaUday/agent-harness.git"
+  },
   "type": "module",
+  "bin": {
+    "harness": "src/main.ts"
+  },
   "scripts": {
-    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/index.ts",
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/main.ts",
     "typecheck": "tsc",
-    "tunnel": "ssh -N -L 18008:localhost:18008 dgx_spark",
     "check": "node --env-file-if-exists=.env src/guardrails/check.ts"
   },
   "dependencies": {
@@ -17,5 +29,9 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^7.0.2"
-  }
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "packageManager": "pnpm@9.15.9"
 }

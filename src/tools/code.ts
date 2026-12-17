@@ -1,18 +1,16 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { mkdir, readFile, writeFile, open } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { tool, jsonSchema } from 'ai';
-import { config } from '../config.ts';
+import { tool } from 'ai';
+import { schema } from './graph.ts';
+import { config, childEnv } from '../config.ts';
 import { readablePath, writablePath, shellCommand } from '../guardrails/index.ts';
 
 const background = new Set<ChildProcess>();
-const shellEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('DB_')));
+const shellEnv = childEnv();
 export function killBackground() {
   for (const child of background) if (child.pid) try { process.kill(-child.pid, 'SIGTERM'); } catch {}
 }
-
-const schema = <T>(properties: Record<string, object>, required: string[]) =>
-  jsonSchema<T>({ type: 'object', properties, required, additionalProperties: false });
 
 function runShell(command: string, timeout: number): Promise<string> {
   return new Promise((done) => {
@@ -40,7 +38,7 @@ async function runBackground(command: string): Promise<string> {
 export const codeTools = {
   bash: tool({
     description: `Run a bash command in the workspace (${config.workspace}). Use for builds, tests, git, adb, package managers. ` +
-      'Writes are only possible inside the workspace (OS sandbox); everything else is read-only. ' +
+      'Writes are only allowed inside the workspace (and temp folders); everything else is read-only and writing there is refused. ' +
       'Set background=true for long-running processes (dev servers, watchers, logcat) — returns a pid and log file immediately.',
     inputSchema: schema<{ command: string; timeout_seconds?: number; background?: boolean }>({
       command: { type: 'string' },
