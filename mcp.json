@@ -1,0 +1,54 @@
+{
+  "mcpServers": {
+    "browser": {
+      "description": "Default headless web browser (Lightpanda): web search, open pages, read markdown/links/tree, fill forms, click, run JS, screenshots.",
+      "command": "lightpanda",
+      "args": [
+        "mcp"
+      ],
+      "cwd": "${SCREENSHOTS}",
+      "platforms": [
+        "darwin",
+        "linux"
+      ]
+    },
+    "mobile": {
+      "description": "Android device/emulator control: list devices, launch apps, read the screen's elements, tap, swipe, type, screenshots.",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@mobilenext/mobile-mcp@latest"
+      ]
+    },
+    "headful": {
+      "description": "Visible Chrome window the user can watch (Playwright). Use ONLY when the user asks for a headful/visible browser; read pages with browser_snapshot.",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser",
+        "chrome",
+        "--output-dir",
+        "${SCREENSHOTS}"
+      ]
+    },
+    "computer": {
+      "description": "Native macOS apps via cua-driver with the agent's own background cursor: list apps/windows, launch apps, read a window's accessibility tree + screenshot, click, type, keys, menus, scroll, drag.",
+      "command": "cua-driver",
+      "args": [
+        "mcp"
+      ],
+      "prefix": "computer_",
+      "platforms": [
+        "darwin"
+      ],
+      "alwaysAsk": [
+        "browser_*",
+        "page",
+        "clipboard_read",
+        "set_config"
+      ],
+      "onAgentEnd": "end_session"
+    }
+  }
+}
