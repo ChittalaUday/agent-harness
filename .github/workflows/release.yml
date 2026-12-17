@@ -1,0 +1,37 @@
+# Publishes the self-contained bundles (harness + Node.js, no git/Node needed on the user's machine).
+# Release:  git tag v0.1.0 && git push origin v0.1.0     (or run this workflow by hand from the Actions tab)
+# The installers and `harness update` read the latest release: harness-<target>.tar.gz|zip, harness-app.tar.gz,
+# version.txt and SHA256SUMS.
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without the v, e.g. 0.1.0'
+        required: true
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx --yes pnpm@9.15.9 install --frozen-lockfile
+      - run: npx --yes pnpm@9.15.9 typecheck
+      - name: Build bundles
+        run: node scripts/package.mjs --all --out dist --version "${VERSION#v}"
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
+      - name: Publish release
+        run: |
+          TAG="v${VERSION#v}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
+          gh release upload "$TAG" dist/harness-*.tar.gz dist/harness-*.zip dist/version.txt dist/SHA256SUMS --clobber
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}

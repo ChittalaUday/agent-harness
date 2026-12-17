@@ -6,7 +6,7 @@ Built by [Uday Chittala](https://github.com/ChittalaUday) with Claude (Anthropic
 
 ## Install
 
-You need **Node.js 22.18 or newer** and **git**. On Windows, use [Git for Windows](https://git-scm.com/download/win), which also provides the bash that harness runs commands in.
+You need nothing installed first: the installer downloads a bundle that **includes its own Node.js**, so no git, Node, npm or `node_modules` is required (macOS and Linux). On Windows, [Git for Windows](https://git-scm.com/download/win) is still needed because it provides the bash that harness runs commands in; the installer offers to install it with winget. If no bundle exists for your system, the installer falls back to a source install, which needs git and Node.js 22.18+.
 
 ### macOS, Linux, WSL
 
@@ -30,7 +30,7 @@ The first run asks for your model server (URL, optional API key, model) and save
 
 ## Updates
 
-Each time harness starts it checks GitHub and updates itself if there is a new version. It skips the update when you have edited the install yourself. Run `harness update` to update right away, or set `HARNESS_NO_UPDATE=1` to turn the check off. Re-running the install command also updates.
+Each time harness starts it checks GitHub's latest release and replaces its app files if there is a newer one (a ~1 MB download, checked against `SHA256SUMS`). The bundled Node.js changes only when you re-run the installer. Source installs update with git instead. It skips the update when you have edited the install yourself. Run `harness update` to update right away, or set `HARNESS_NO_UPDATE=1` to turn the check off. Re-running the install command also updates.
 
 ## The workspace and the trust prompt
 
@@ -95,8 +95,8 @@ To paste images on Linux you need `wl-paste` (Wayland) or `xclip` (X11).
 
 - **Code tools** (always available): bash, reading, writing and editing files, SQL, memory, and past conversations.
 - **SQL**: add databases as `DB_<NAME>=postgres://…` or `DB_<NAME>=./file.sqlite` in `~/.harness/.env`. Reads run freely; writes go through approval.
-- **Tool groups**, opened only when a task needs them: `browser` (Lightpanda, headless), `headful` (a visible Chrome), `mobile` (Android through adb), `computer` (desktop apps through cua-driver, macOS only). They are defined in `mcp.json`. To change them, copy that file to `~/.harness/mcp.json` and edit the copy. `${SCREENSHOTS}`, `${WORKSPACE}` and `${DATA}` are filled in for you. A group whose program is not installed is skipped.
-- **Skills** (`skills/`): playbooks for TDD, debugging, code review, PR writing, UI design and more. The agent picks them itself, or you can say "use the tdd skill".
+- **Tool groups**, opened only when a task needs them: `browser` (Lightpanda, headless), `headful` (a visible Chrome), `mobile` (Android through adb), `computer` (desktop apps through cua-driver: macOS, Linux, Windows). They are defined in `mcp.json`. To change them, copy that file to `~/.harness/mcp.json` and edit the copy. `${SCREENSHOTS}`, `${WORKSPACE}` and `${DATA}` are filled in for you. A group whose program is not installed is skipped. **A tool missing or not working? Run `harness doctor`** (or `/doctor` inside harness): it checks the model server and every group on your system and prints the numbered steps to fix each one: Lightpanda, Chrome or Chromium, adb and a device, cua-driver and its permissions. Restart harness afterwards, because tool servers start with it.
+- **Skills** (`skills/`): playbooks for TDD, debugging, code review, PR writing, UI design and more. The agent picks them itself, or you can say "use the tdd skill". **Video and audio:** `ffmpeg` (inspect, cut, extract frames and sound), `video-understanding` (frames you look at with `view_image` plus a transcript, with timestamps), `audio-transcription` (speech to text) and `media-rag` (search long transcripts). They always ask you before installing anything (ffmpeg, whisper, models); `sudo` is never used.
 
 ## Settings
 
@@ -129,3 +129,7 @@ pnpm check        # safety checks
 ## License
 
 MIT. Skills in `skills/` keep their own licenses (see the files there).
+
+## Releasing (maintainers)
+
+`git tag v0.1.0 && git push origin v0.1.0` runs [.github/workflows/release.yml](.github/workflows/release.yml): it type-checks, builds one JavaScript file with all dependencies (esbuild), adds the official Node.js for each platform (checked against nodejs.org's checksums) and publishes `harness-<platform>.tar.gz|zip`, `harness-app.tar.gz`, `version.txt` and `SHA256SUMS` to the release. The installers and `harness update` read the *latest* release. To build locally: `node scripts/package.mjs --target darwin-arm64 --out dist`.

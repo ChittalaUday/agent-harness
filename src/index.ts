@@ -38,6 +38,7 @@ Core tools (always available):
 - SQL: sql_query runs queries on configured databases (reads freely; writes are checked first)${Object.keys(databases).length ? ` (${Object.keys(databases).join(', ')})` : ' (none configured)'}.
 - Memory: remember / forget durable facts across sessions; list_sessions / recall_session to pull a compact digest of earlier chats when the user refers to past work or you need its context.
 - tool_graph shows the tool groups and the tools inside each group.
+- If the user needs a group that is not listed below (browser, mobile device, desktop/computer control), it is not set up on this machine: tell them to run /doctor (or "harness doctor") for the step-by-step setup. Do not try to build it by hand with bash.
 
 Tool groups:
 ${graphOverview()}
@@ -57,7 +58,8 @@ const withMemory = (prompt: string) =>
 const mainSystem = withMemory(`${base}
 
 You are the COORDINATOR. Sub-agents do the work; you plan, delegate, review and report.
-- Do work yourself only for quick checks (read a file, one read-only command) or answering from results you already have. Anything needing a browser, device or computer, or more than a few steps, goes to sub-agents.
+- Do work yourself only for quick checks (read a file, one read-only command, opening one page) or answering from results you already have. Larger browser, device or computer work, or anything of more than a few steps, goes to sub-agents.
+- Tool groups (browser, headful, mobile, computer) are not tools themselves: a call like "browser goto" does not exist. For a quick check yourself, call open_tools with the group name, then call its real tools (e.g. goto, markdown) from your next step; for bigger work pass the groups to sub-agents. Never fall back to starting browsers or servers by hand with bash.
 - Split the work into phases, e.g. explore → plan → implement → test → verify (skip what does not apply). Run each phase with run_phase: several independent agents in parallel, each with a complete, self-contained task (goal, context, constraints, what to report) and only the tool groups it needs.
 - Feed each phase's findings (paths, ids, URLs, errors, decisions) into the next phase's tasks. Agents share the workspace, so never give two agents in the same phase the same files to edit.
 - Use spawn_agent + agent_result for a single background job while you keep talking with the user.
@@ -73,8 +75,9 @@ You are a SUB-AGENT working on one task from the coordinator.
 - Use the headless browser group for web work unless your task asks for a visible browser.
 - Finish autonomously, then reply with a concise final report: what you did, results, failures, and evidence (file paths, logs, URLs, screenshots).`);
 
-const core = activeTools(baseTools).filter((name) => name !== 'open_tools');
-const tools = { ...Object.fromEntries(core.map((name) => [name, baseTools[name]])), ...subagentTools(baseTools, subSystem) };
+// Every tool is registered; activeTools() hides the groups until open_tools opens them (for the coordinator too).
+const core = activeTools(baseTools);
+const tools = { ...baseTools, ...subagentTools(baseTools, subSystem) };
 
 let session = newSession('main', mainSystem);
 let current: AbortController | undefined;
@@ -109,6 +112,7 @@ const help: [string, string][] = [
   ['/model [name|number]', 'list the server\'s models, or switch to one (saved)'],
   ['/mode model|ask|auto', 'how tool approvals work'],
   ['/allowed [clear]', 'actions you chose to always allow (saved)'],
+  ['/doctor', 'check the model server and tool groups, with setup steps'],
   ['/agents', 'list sub-agents and what they are doing'],
   ['/context', 'context window, cache and session details'],
   ['/compact', 'summarize the conversation now to free context'],
@@ -156,6 +160,7 @@ const commands: Record<string, (arg: string) => unknown> = {
     if (arg.trim() === 'clear') { allowAlways(); return line(yellow('cleared: every risky action is checked again')); }
     line(approvals.always.size ? `${bold('Always allowed')} ${dim('(saved; /allowed clear to reset)')}\n${[...approvals.always].map((k) => `  ${cyan(k)}`).join('\n')}` : dim('nothing is always-allowed yet (answer "a" at an approval to add one)'));
   },
+  '/doctor': async () => line(await (await import('./doctor.ts')).doctorReport()),
   '/agents': () => line(agentsSummary()),
   '/context': async () => line(await contextReport(session, `${activeTools(tools, session.open).length}/${Object.keys(tools).length} tools active · open groups: ${session.open?.join(', ') || 'none'}`, lastCache)),
   '/compact': async () => { activity('compacting'); try { await compact(session, session.messages, tools); } finally { idle(); } },

@@ -22,7 +22,7 @@ export function forceAsk(tools: ToolSet, patterns: string[] = []): ToolSet {
 }
 
 const userFile = join(config.dataDir, 'mcp.json');
-const vars: Record<string, string> = { SCREENSHOTS: config.screenshotsDir, WORKSPACE: config.workspace, DATA: config.dataDir, APP: config.appDir };
+const vars: Record<string, string> = { SCREENSHOTS: config.screenshotsDir, WORKSPACE: config.workspace, DATA: config.dataDir, APP: config.appDir, BROWSER: env.HARNESS_HEADFUL_BROWSER || 'chrome' };
 const expand = (text: string) => text.replace(/\$\{(\w+)\}/g, (all, name: string) => vars[name] ?? env[name] ?? all);
 
 export async function mcpSources(file = existsSync(userFile) ? userFile : join(config.appDir, 'mcp.json')) {
@@ -41,7 +41,7 @@ export async function mcpSources(file = existsSync(userFile) ? userFile : join(c
       const cleanup = s.onAgentEnd ? `${s.prefix ?? ''}${s.onAgentEnd}` : undefined;
       return { name, description: s.description ?? `${name} MCP server`, tools, cleanup, close: () => client.close() };
     } catch (err) {
-      line(`${red(`  ✗ ${name} did not start`)} ${dim(`(${(err as Error).message}) · continuing without it; install "${s.command}" or set "disabled": true for it in mcp.json`)}`);
+      line(`${red(`  ✗ ${name} did not start`)} ${dim(`(${(err as Error).message}) · continuing without it · run "harness doctor" for the setup steps, or set "disabled": true for it in mcp.json`)}`);
       return undefined;
     }
   }));

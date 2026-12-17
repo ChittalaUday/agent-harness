@@ -53,10 +53,10 @@ const view = (s: Session, raw: ModelMessage[]) => (s.summary ? [s.summary, ...ra
 async function withScreenshots(messages: ModelMessage[]): Promise<ModelMessage[]> {
   const last = messages.at(-1);
   const callIds = last?.role === 'tool' ? last.content.flatMap((p) => (p.type === 'tool-result' ? [p.toolCallId] : [])) : [];
-  const files = takeImages(callIds).slice(-3);
+  const files = takeImages(callIds).slice(-4);
   if (!files.length) return messages;
   const images = await Promise.all(files.map(imagePart));
-  return [...messages, { role: 'user', content: [{ type: 'text', text: `Screenshot${files.length > 1 ? 's' : ''} from your last tool call (${files.join(', ')}):` }, ...images] }];
+  return [...messages, { role: 'user', content: [{ type: 'text', text: `Image${files.length > 1 ? 's' : ''} from your last tool call, in this order: ${files.map((f, i) => `${i + 1}. ${f}`).join(' · ')}` }, ...images] }];
 }
 
 const COMPACT_PROMPT = `Context is nearly full. Write a dense summary of everything above that a fresh copy of you needs to continue seamlessly:

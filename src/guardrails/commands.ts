@@ -31,6 +31,7 @@ const DANGEROUS: RegExp[] = [
   /\b(npm|pnpm|yarn|bun|cargo|gem|twine|poetry|dotnet|vsce)\b.*\b(publish|unpublish|login|logout|adduser|owner|deprecate|dist-tag|yank)\b/,
   /\b(npm|pnpm|yarn|bun)\b[^;&|]*\s(-g|--global)\b|\byarn\s+global\b|\b(cargo|go)\s+install\b|\bpip3?\s+install\b[^;&|]*--user/,
   /\b(brew|apt|apt-get|dnf|yum|pacman|zypper|snap|winget|choco|scoop)\s+(install|remove|uninstall|upgrade|purge)\b/,
+  /\b(pip3?|pipx|uv)\s+(tool\s+)?install\b|\bpython3?\s+-m\s+pip\s+install\b/, // installs: the user approves each one
   /\b(kill|pkill|killall|taskkill)\b/,
   /\b(ssh|scp|sftp|telnet|ftp)\b|\brsync\b[^;&|]*\s\S+:/,
   /\bdocker\s+(rm|rmi|kill|stop|prune|system|volume|network|push|login)\b|\bdocker\s+compose\s+down\b/,

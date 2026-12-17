@@ -27,20 +27,22 @@
         "-y",
         "@playwright/mcp@latest",
         "--browser",
-        "chrome",
+        "${BROWSER}",
         "--output-dir",
         "${SCREENSHOTS}"
       ]
     },
     "computer": {
-      "description": "Native macOS apps via cua-driver with the agent's own background cursor: list apps/windows, launch apps, read a window's accessibility tree + screenshot, click, type, keys, menus, scroll, drag.",
+      "description": "Native desktop apps (macOS, Linux, Windows) via cua-driver with the agent's own background cursor: list apps/windows, launch apps, read a window's accessibility tree + screenshot, click, type, keys, menus, scroll, drag.",
       "command": "cua-driver",
       "args": [
         "mcp"
       ],
       "prefix": "computer_",
       "platforms": [
-        "darwin"
+        "darwin",
+        "linux",
+        "win32"
       ],
       "alwaysAsk": [
         "browser_*",

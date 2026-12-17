@@ -9,7 +9,7 @@ import { judge, lastUserText } from './judge.ts';
 import { blockedHost } from './blocked.ts';
 import { envFile, grantEnvFile } from './paths.ts';
 
-const LOCAL_AUTO = new Set(['read_file', 'write_file', 'edit_file', 'remember', 'forget', 'spawn_agent', 'agent_status', 'agent_result', 'agent_stop', 'screenshot', 'acceptCookies', 'list_sessions', 'recall_session', 'tool_graph', 'open_tools', 'run_phase', 'skill',
+const LOCAL_AUTO = new Set(['read_file', 'view_image', 'write_file', 'edit_file', 'remember', 'forget', 'spawn_agent', 'agent_status', 'agent_result', 'agent_stop', 'screenshot', 'acceptCookies', 'list_sessions', 'recall_session', 'tool_graph', 'open_tools', 'run_phase', 'skill',
   'browser_navigate', 'browser_navigate_back', 'browser_snapshot', 'browser_take_screenshot', 'browser_wait_for', 'browser_console_messages',
   'browser_network_requests', 'browser_tabs', 'browser_hover', 'browser_resize', 'browser_close']);
 type Meta = { alwaysAsk?: boolean; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean } };

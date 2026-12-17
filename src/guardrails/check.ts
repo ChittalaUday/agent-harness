@@ -23,12 +23,12 @@ for (const cmd of ['echo x > ~/notes.txt', 'cp a.txt /etc/hosts', 'mv build ../e
 for (const cmd of ['ls -la', 'git status', 'git log --oneline | head -5', 'grep -rn foo src | wc -l', 'adb devices',
   'adb -s emulator-5554 shell dumpsys window', 'curl -s https://example.com', 'cd src && ls', 'find . -name "*.ts"',
   'npm test', 'pnpm install', 'mkdir -p out && echo hi > out/x.txt', 'git commit -m wip', 'rm -rf build', 'find . -delete',
-  'npm run build 2>&1 | tail -20', 'cp src/a.ts /tmp/a.ts', 'curl -X POST http://localhost:3000/api', 'echo ok > /dev/null', 'cat ~/.zshrc',
+  'npm run build 2>&1 | tail -20', 'cp src/a.ts /tmp/a.ts', 'curl -X POST http://localhost:3000/api', 'echo ok > /dev/null', 'cat ~/.zshrc', 'ffmpeg -y -i a.mp4 -vn -ac 1 -ar 16000 a.wav', 'ffprobe -v error -show_format a.mp4', 'node skills/media-rag/scripts/rag.mjs index media/x',
   'node -e "[1].map(x => x)"', 'python3 -m pytest -q', 'sed -i "" s/a/b/ src/x.ts']) {
   assert.equal(bash(cmd), 'approved', `should auto-approve: ${cmd}`);
 }
 for (const cmd of ['curl -X POST https://api.x', 'adb install app.apk', 'adb shell input tap 10 10', 'git push origin feature',
-  'npm publish', 'kill 123', 'ssh host', 'npm i -g typescript', 'brew install jq', 'docker rm -f web', 'rm -rf $TARGET/x', 'gh pr merge 5']) {
+  'npm publish', 'kill 123', 'pip install faster-whisper', '.venv/bin/pip install x', 'pipx install openai-whisper', 'ssh host', 'npm i -g typescript', 'brew install jq', 'docker rm -f web', 'rm -rf $TARGET/x', 'gh pr merge 5']) {
   assert.equal(bash(cmd), 'ask', `should ask: ${cmd}`);
 }
 assert.equal(policy('sql_query', { query: 'select * from users limit 5' }), 'approved', 'sql reads run freely');
@@ -54,6 +54,7 @@ grantEnvFile(envFile({ path: '.env' })!);
 assert.ok(readablePath('.env').endsWith('/.env'), 'readable once the user approved');
 assert.equal(bash('cat ~/.ssh/id_rsa'), 'denied');
 assert.equal(policy('write_file', { path: 'x' }), 'approved');
+assert.equal(policy('view_image', { paths: ['f.jpg'] }), 'approved');
 assert.equal(policy('click', {}), 'ask');
 assert.equal(policy('goto', {}, { goto: { metadata: { annotations: { destructiveHint: false } } } } as never), 'approved');
 assert.throws(() => writablePath('../outside.txt'), /read-only/);

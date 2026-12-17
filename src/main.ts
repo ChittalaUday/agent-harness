@@ -2,7 +2,8 @@
 // Entry point: update → settings → model setup → trusted folder → start the agent.
 // Nothing here may import config.ts statically: config reads the environment this file prepares.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, parse, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -25,6 +26,7 @@ if (command === '--help' || command === '-h') {
   harness                 start in the current folder (it becomes the workspace)
   harness "fix the tests" start and send a first message
   harness setup           choose the model server again
+  harness doctor          check the model server and tool groups, with setup steps
   harness update          update now
   harness --version       print the version
   harness notify on|off   desktop notifications when harness needs you
@@ -57,7 +59,48 @@ function update(force: boolean) {
     if (force) console.log('update failed: check your network, or run git pull in ' + appDir);
   }
 }
+// Bundled installs (Node included, no git): when a newer release exists, replace the app files (a ~1 MB archive).
+// The bundled Node itself changes only by re-running the installer.
+const RELEASES = env.HARNESS_RELEASE_BASE || 'https://github.com/ChittalaUday/agent-harness/releases/latest/download';
+async function updateBundle(force: boolean) {
+  const info = join(appDir, 'bundle.json');
+  if ((env.HARNESS_NO_UPDATE && !force) || existsSync(join(appDir, '.git')) || !existsSync(info)) return;
+  const tmp = join(appDir, '.update');
+  try {
+    const get = async (name: string) => {
+      const res = await fetch(`${RELEASES}/${name}`, { signal: AbortSignal.timeout(20_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${name}`);
+      return Buffer.from(await res.arrayBuffer());
+    };
+    const latest = (await get('version.txt')).toString().trim();
+    const { version: have } = JSON.parse(readFileSync(info, 'utf8')) as { version: string };
+    if (!latest || latest === have) return force ? console.log('already up to date') : undefined;
+    const archive = await get('harness-app.tar.gz');
+    const want = (await get('SHA256SUMS')).toString().split('\n').find((l) => l.endsWith('  harness-app.tar.gz'))?.split(/\s+/)[0];
+    if (want !== createHash('sha256').update(archive).digest('hex')) throw new Error('checksum mismatch');
+    rmSync(tmp, { recursive: true, force: true });
+    mkdirSync(join(tmp, 'new'), { recursive: true });
+    writeFileSync(join(tmp, 'app.tar.gz'), archive);
+    execFileSync('tar', ['-xzf', join(tmp, 'app.tar.gz'), '-C', join(tmp, 'new')], { stdio: 'ignore' });
+    const items = ['src/main.mjs', 'skills', 'mcp.json', 'package.json', 'bundle.json', 'README.md', 'LICENSE', '.env.example'];
+    const swapped: string[] = [];
+    try {
+      for (const item of items) {
+        if (existsSync(join(appDir, item))) renameSync(join(appDir, item), join(tmp, `old-${item.replace(/\//g, '_')}`));
+        swapped.push(item);
+        renameSync(join(tmp, 'new', item), join(appDir, item));
+      }
+    } catch (err) { // put back what was moved
+      for (const item of swapped) { rmSync(join(appDir, item), { recursive: true, force: true }); try { renameSync(join(tmp, `old-${item.replace(/\//g, '_')}`), join(appDir, item)); } catch { /* was new */ } }
+      throw err;
+    }
+    console.log(dim(`updated harness ${have} → ${latest}`));
+  } catch (err) {
+    if (force) console.log(`update failed (${(err as Error).message}): check your network, or run the installer again`);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
 update(command === 'update');
+await updateBundle(command === 'update');
 if (command === 'update') exit(0);
 
 // Settings: the real environment wins, then the remote config, then ~/.harness/.env.
@@ -80,6 +123,11 @@ if (configUrl) {
   }
 }
 
+
+if (command === 'doctor') {
+  console.log(await (await import('./doctor.ts')).doctorReport());
+  exit(0);
+}
 
 if (notifyCommand) {
   saveSettings({ HARNESS_NOTIFY: notifyCommand === 'on' ? '1' : '0' });

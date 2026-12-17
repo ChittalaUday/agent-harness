@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { mkdir, readFile, writeFile, open } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { tool } from 'ai';
 import { schema } from './graph.ts';
 import { config, childEnv } from '../config.ts';
@@ -60,6 +60,23 @@ export const codeTools = {
       const lines = (await readFile(readablePath(path), 'utf8')).split('\n');
       const slice = lines.slice(offset - 1, offset - 1 + limit).map((l, i) => `${offset + i}\t${l}`).join('\n');
       return lines.length > offset - 1 + limit ? `${slice}\n[${lines.length} lines total]` : slice;
+    },
+  }),
+
+  view_image: tool({
+    description: 'Look at 1-4 image files (png, jpg, webp, gif): video frames from ffmpeg, screenshots, photos. They are attached to your next message as pictures.',
+    inputSchema: schema<{ paths: string[] }>({ paths: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 4 } }, ['paths']),
+    execute: async ({ paths }) => {
+      const mime: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
+      const files = paths.slice(0, 4).map((p) => readablePath(p));
+      const bad = files.find((f) => !mime[extname(f).toLowerCase()]);
+      if (bad) throw new Error(`${bad} is not a png, jpg, webp or gif image`);
+      // each picture is preceded by its own name, so you can tell which frame is which
+      const content = (await Promise.all(files.map(async (f, i) => [
+        { type: 'text', text: `image ${i + 1} = ${paths[i]}` },
+        { type: 'image', data: (await readFile(f)).toString('base64'), mimeType: mime[extname(f).toLowerCase()] },
+      ]))).flat();
+      return { content };
     },
   }),
 
